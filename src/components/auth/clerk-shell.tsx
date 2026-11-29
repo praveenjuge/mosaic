@@ -19,10 +19,10 @@ const clerkOrigin = clerkFrontendApiOrigin(publicEnv.clerkPublishableKey);
 const clerkUI = { ClerkUI: LazyClerkUI };
 
 /**
- * Clerk's provider, loaded only where Clerk is needed: for signed-in users
- * and on the sign-in and sign-up pages. Signed-out pages skip Clerk's
- * scripts, UI bundle, and API calls entirely, and signed-in pages skip the UI
- * bundle until a Clerk component opens (see `LazyClerkUI`).
+ * Clerk's provider, mounted by the `_app` layout (signed-in pages) and the
+ * `_auth` layout (sign-in and sign-up). Public pages skip Clerk's scripts, UI
+ * bundle, and API calls entirely, and signed-in pages skip the UI bundle
+ * until a Clerk component opens (see `LazyClerkUI`).
  */
 export default function ClerkShell({
   authPage,

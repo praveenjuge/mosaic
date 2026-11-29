@@ -6,14 +6,10 @@
  * they never set cookies. Everything else goes to Start.
  */
 
-import { registerLazyChunks } from "@/lib/preloadable-lazy";
 import { withSecurityHeaders } from "@/lib/security-headers";
 import { serveImage } from "@/server/image-serving";
 import { handleUseRequest } from "@/server/use-endpoint";
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
-import lazyChunks from "virtual:mosaic-lazy-chunks";
-
-registerLazyChunks(lazyChunks);
 
 const PUBLIC_ENDPOINT = /^\/(use$|i\/)/;
 

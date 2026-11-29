@@ -121,7 +121,7 @@ export default function UserProfile() {
             className={itemClass}
             onClick={() => {
               close();
-              void clerk.signOut();
+              void clerk.signOut({ redirectUrl: "/" });
             }}
           >
             <LogOut />

@@ -107,7 +107,7 @@ e2e/                 # Playwright end-to-end tests
 - Show loading states during async operations
 - Implement proper error boundaries and fallbacks
 - Implement proper SEO metadata for all pages
-- Use dynamic imports where appropriate. Keep the signed-out pages' JavaScript small: code only the dashboard needs (sonner, server functions, Clerk) loads lazily. A lazy component the server renders uses `preloadableLazy(load, "src/…file.tsx")`, so the HTML preloads its chunks (`src/lib/lazy-chunks-plugin.ts`); without them, hydration waits for a second round trip
+- Use dynamic imports where appropriate. Keep the signed-out pages' JavaScript small: code only the dashboard needs (sonner, server functions, Clerk) stays out of the public routes. The dashboard lives at `/dashboard` under the `_app` layout, which mounts `ClerkShell`; `_auth` mounts it for sign-in and sign-up. Public pages under `_public` never mount Clerk, and signed-in visitors to `/` are redirected to `/dashboard`
 - Clerk's UI bundle loads only when a Clerk component mounts (`LazyClerkUI` in `src/lib/clerk-ui.ts`), in its shared-React variant. The header's account menu is Mosaic's own; rendering a Clerk component such as `<UserButton>` on every page would download about 300 KB of Clerk UI with it
 - Icons come from `vadivam-react`; a Vite plugin (`vadivamLite` in `vite.config.ts`) renders them with `src/lib/vadivam-icon.ts` instead of the package's runtime sanitizer
 - Show user-friendly error messages

@@ -11,15 +11,14 @@ test.skip(!emailAddress, "Set E2E_CLERK_USER_EMAIL to run signed-in tests.");
 // Local D1 may or may not already hold sites for the test user, so the test
 // starts from either the empty state or the dashboard, adds a unique site,
 // and deletes it again.
-test("signed-in users can add, edit, and delete a website", async ({
-  page,
-}) => {
+test("signed-in users can add and delete a website", async ({ page }) => {
   const hostname = `e2e-${Date.now()}.example.com`;
 
   // Signed-out pages don't load Clerk; the sign-in page does.
   await page.goto("/sign-in");
   await clerk.signIn({ page, emailAddress });
   await page.goto("/");
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   const welcome = page.getByText("Welcome to Mosaic", { exact: true });
   const addWebsite = page.getByRole("button", {
@@ -81,11 +80,10 @@ test("signed-in users can add, edit, and delete a website", async ({
     .click();
   await expect(row).toHaveCount(0);
 
-  // Signing out reloads the route context, so the signed-out home replaces
-  // the dashboard.
+  // Signing out returns to the signed-out home page.
   await clerk.signOut({ page });
   await expect(
     page.getByRole("heading", { name: /Instant beautiful OG images/ }),
   ).toBeVisible();
-  await expect(addWebsite).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
 });

@@ -1,13 +1,6 @@
-export const authenticatedHomePath = "/";
+export const authenticatedHomePath = "/dashboard";
 export const signInPath = "/sign-in";
 export const signUpPath = "/sign-up";
-
-/** The sign-in and sign-up pages, which are Clerk's forms. */
-export function isAuthPage(pathname: string) {
-  return [signInPath, signUpPath].some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`),
-  );
-}
 
 /** Route auth as `beforeLoad` sees it. */
 export type RouteAuth = {

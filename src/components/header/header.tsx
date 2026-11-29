@@ -1,8 +1,9 @@
 import { landingSections } from "@/components/home/sections";
 import { cn } from "@/lib/utils";
 import { Link, useRouteContext } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import Logo from "../logo";
-import HeaderAuth from "./header-auth";
+import { SignedOutButtons } from "./header-auth-buttons";
 
 const navLinkClass =
   "text-muted-foreground hover:text-foreground rounded-md px-2.5 py-1.5 text-sm transition-colors";
@@ -15,9 +16,8 @@ function HeaderNav() {
     <nav aria-label="Main" className="flex items-center gap-0.5">
       {auth.userId ? (
         <Link
-          to="/"
+          to="/dashboard"
           className={navLinkClass}
-          activeOptions={{ exact: true }}
           activeProps={{ className: "text-foreground" }}
         >
           Dashboard
@@ -51,7 +51,14 @@ function HeaderNav() {
   );
 }
 
-const Header = () => {
+/**
+ * `account` is the signed-in pages' account menu, which needs Clerk. Public
+ * pages don't load Clerk, so signed-in visitors there reach their account
+ * through the Dashboard link.
+ */
+const Header = ({ account }: { account?: ReactNode }) => {
+  const { auth } = useRouteContext({ from: "__root__" });
+
   return (
     <header className="bg-background/80 supports-backdrop-filter:bg-background/70 sticky top-0 z-50 w-full border-b backdrop-blur-lg">
       <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
@@ -59,7 +66,7 @@ const Header = () => {
           <Logo />
           <HeaderNav />
         </div>
-        <HeaderAuth />
+        {account ?? (auth.userId ? null : <SignedOutButtons />)}
       </div>
     </header>
   );

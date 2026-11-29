@@ -1,11 +1,6 @@
 /// <reference types="vite/client" />
 
-import {
-  clerkShell,
-  needsClerk,
-  preloadClerkChunks,
-} from "@/components/auth/clerk-chunks";
-import { getRouteAuth, isAuthPage } from "@/lib/clerk-auth";
+import { getRouteAuth } from "@/lib/clerk-auth";
 import { website_description, website_name } from "@/lib/constants";
 import { buildOrganizationJsonLd, pageTitle } from "@/lib/seo";
 import { themeScript } from "@/lib/theme";
@@ -17,10 +12,9 @@ import {
   Outlet,
   Scripts,
   createRootRouteWithContext,
-  useMatches,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { DefaultCatchBoundary } from "../components/default-catch-boundary";
 import { NotFound } from "../components/not-found";
 import appCss from "../styles/app.css?url";
@@ -90,11 +84,7 @@ export const Route = createRootRouteWithContext<{}>()({
   }),
   // `/use` and `/i/*` answer in src/server.ts, and server-handler routes
   // (robots.txt) before the router runs, so this never runs for them.
-  beforeLoad: async ({ location }) => {
-    const auth = await getRouteAuth();
-    await preloadClerkChunks(auth, location.pathname);
-    return { auth };
-  },
+  beforeLoad: async () => ({ auth: await getRouteAuth() }),
   errorComponent: (props) => (
     <RootDocument>
       <DefaultCatchBoundary {...props} />
@@ -104,35 +94,16 @@ export const Route = createRootRouteWithContext<{}>()({
   component: RootComponent,
 });
 
+/**
+ * Clerk's provider mounts only in the `_app` and `_auth` layouts, so
+ * signed-out pages download none of Clerk.
+ */
 function RootComponent() {
-  const { auth } = Route.useRouteContext();
-  // The rendered page's path, not a pending navigation's.
-  const pathname = useMatches({
-    select: (matches) => matches.at(-1)?.pathname ?? "/",
-  });
-  const clerkNeeded = needsClerk(auth, pathname);
-  // Once Clerk has started, keep it: signing out mid-session still needs it,
-  // and unmounting would remount the page.
-  const [clerkStarted, setClerkStarted] = useState(clerkNeeded);
-  if (clerkNeeded && !clerkStarted) setClerkStarted(true);
-
-  const page = (
-    <Suspense>
-      <Outlet />
-    </Suspense>
-  );
-
   return (
     <RootDocument>
-      {clerkNeeded || clerkStarted ? (
-        <Suspense>
-          <clerkShell.Component authPage={isAuthPage(pathname)}>
-            {page}
-          </clerkShell.Component>
-        </Suspense>
-      ) : (
-        page
-      )}
+      <Suspense>
+        <Outlet />
+      </Suspense>
     </RootDocument>
   );
 }
