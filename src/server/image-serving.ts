@@ -2,10 +2,10 @@
  * Serves OG images from R2 at `/i/<r2key>`. R2 keys contain slashes
  * (`global/<hash>-<version>.jpeg`), so the key is the rest of the path.
  *
- * Versioned keys never change content (see `src/server/image-store.ts`), so
- * their responses are immutable and kept in the colo's Cache API. A key that
- * has been replaced by a newer screenshot redirects to the current one, so
- * URLs copied before a refresh keep working.
+ * Keys never change content (see `src/server/image-store.ts`), so responses
+ * are immutable and kept in the colo's Cache API. A key that has been
+ * replaced by a newer screenshot redirects to the current one, so URLs copied
+ * before a refresh keep working. Keys Mosaic doesn't create answer 404.
  */
 
 import { publicImageUrl } from "@/lib/url";
@@ -27,15 +27,11 @@ function imageCacheKey(url: URL): Request {
   return new Request(new URL(url.pathname, url.origin));
 }
 
-function imageHeaders(
-  etag: string,
-  immutable: boolean,
-  object?: R2Object,
-): Headers {
+function imageHeaders(etag: string, object?: R2Object): Headers {
   const headers = new Headers();
   object?.writeHttpMetadata(headers);
   if (!headers.has("Content-Type")) headers.set("Content-Type", "image/jpeg");
-  headers.set("Cache-Control", immutable ? IMMUTABLE : NO_STORE);
+  headers.set("Cache-Control", IMMUTABLE);
   headers.set("ETag", etag);
   return headers;
 }
@@ -54,8 +50,15 @@ export function cacheGeneratedImage(
   cacheAfterResponse(
     CACHE_NAME,
     imageCacheKey(new URL(publicImageUrl(key, origin))),
-    new Response(image, { headers: imageHeaders(etag, true) }),
+    new Response(image, { headers: imageHeaders(etag) }),
   );
+}
+
+function notFound(): Response {
+  return new Response("Not found", {
+    status: 404,
+    headers: { "Cache-Control": "no-store" },
+  });
 }
 
 export async function serveImage(request: Request): Promise<Response> {
@@ -68,30 +71,25 @@ export async function serveImage(request: Request): Promise<Response> {
     // Keep the raw key when it is not validly encoded.
   }
 
+  const pageHash = parseImageKey(key);
+  if (!pageHash) return notFound();
+
   const isHead = request.method === "HEAD";
-  const parsed = parseImageKey(key);
-  const immutable = parsed?.immutable ?? false;
   const cacheKey = imageCacheKey(url);
   // HEAD reads the same cached copy as GET, so both describe one image.
-  if (immutable) {
-    const cached = await (await caches.open(CACHE_NAME)).match(cacheKey);
-    if (cached) return new Response(isHead ? null : cached.body, cached);
-  }
+  const cached = await (await caches.open(CACHE_NAME)).match(cacheKey);
+  if (cached) return new Response(isHead ? null : cached.body, cached);
 
-  const object: R2Object | R2ObjectBody | null = !key
-    ? null
-    : isHead
-      ? await env.OG_BUCKET.head(key)
-      : await env.OG_BUCKET.get(key);
+  const object: R2Object | R2ObjectBody | null = isHead
+    ? await env.OG_BUCKET.head(key)
+    : await env.OG_BUCKET.get(key);
   if (!object) {
-    const currentKey = parsed
-      ? await findImageKeyInRange(
-          // The primary: a lagging replica could still name the key that
-          // was just deleted, and misses are rare.
-          getDb().withSession("first-primary"),
-          imageKeyRange(parsed.pageHash),
-        )
-      : null;
+    const currentKey = await findImageKeyInRange(
+      // The primary: a lagging replica could still name the key that was
+      // just deleted, and misses are rare.
+      getDb().withSession("first-primary"),
+      imageKeyRange(pageHash),
+    );
     if (currentKey && currentKey !== key) {
       return new Response(null, {
         status: 307,
@@ -101,18 +99,13 @@ export async function serveImage(request: Request): Promise<Response> {
         },
       });
     }
-    return new Response("Not found", {
-      status: 404,
-      headers: { "Cache-Control": "no-store" },
-    });
+    return notFound();
   }
 
-  const headers = imageHeaders(object.httpEtag, immutable, object);
+  const headers = imageHeaders(object.httpEtag, object);
   if (isHead) return new Response(null, { headers });
 
   const response = new Response((object as R2ObjectBody).body, { headers });
-  if (immutable) {
-    cacheAfterResponse(CACHE_NAME, cacheKey, response.clone());
-  }
+  cacheAfterResponse(CACHE_NAME, cacheKey, response.clone());
   return response;
 }

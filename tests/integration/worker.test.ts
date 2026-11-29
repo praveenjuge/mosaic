@@ -372,15 +372,16 @@ describe("content negotiation", () => {
 
 describe("/i/*", () => {
   test("serves stored images from R2", async () => {
+    // Its own page hash: the cached response outlives this test.
+    const key = `global/${"d".repeat(64)}-abc123.jpeg`;
     const env = await worker.getEnv();
-    await env.OG_BUCKET.put("global/test.jpeg", new Uint8Array([1, 2, 3]), {
+    await env.OG_BUCKET.put(key, new Uint8Array([1, 2, 3]), {
       httpMetadata: { contentType: "image/jpeg" },
     });
 
-    const response = await server.fetch("/i/global/test.jpeg");
+    const response = await server.fetch(`/i/${key}`);
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("Content-Type"), "image/jpeg");
-    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
     assert.deepEqual(
       new Uint8Array(await response.arrayBuffer()),
       new Uint8Array([1, 2, 3]),
@@ -388,10 +389,11 @@ describe("/i/*", () => {
   });
 
   test("answers HEAD with headers only", async () => {
+    const key = `global/${"e".repeat(64)}-abc123.jpeg`;
     const env = await worker.getEnv();
-    await env.OG_BUCKET.put("global/head.jpeg", new Uint8Array([1, 2, 3]));
+    await env.OG_BUCKET.put(key, new Uint8Array([1, 2, 3]));
 
-    const response = await server.fetch("/i/global/head.jpeg", {
+    const response = await server.fetch(`/i/${key}`, {
       method: "HEAD",
     });
     assert.equal(response.status, 200);
@@ -443,36 +445,35 @@ describe("/i/*", () => {
     await insertGlobalImage(currentKey, Date.now() + 60_000);
     const { url } = await server.listen();
 
-    for (const oldKey of [
-      `global/${pageHash}-abc123.jpeg`,
-      `global/${pageHash}.jpeg`,
-      `msk7vkfb-u4ks6195/${pageHash}.jpeg`,
-      `j57cqpbz24vagv88w6kq1c62zd7xvxzx/${pageHash}.png`,
-    ]) {
-      const response = await server.fetch(`/i/${oldKey}`, {
-        redirect: "manual",
-      });
-      assert.equal(response.status, 307, oldKey);
-      assert.equal(
-        response.headers.get("Location"),
-        new URL(`/i/${currentKey}`, url).toString(),
-      );
-      assert.equal(response.headers.get("Cache-Control"), "private, no-store");
-    }
+    const response = await server.fetch(`/i/global/${pageHash}-abc123.jpeg`, {
+      redirect: "manual",
+    });
+    assert.equal(response.status, 307);
+    assert.equal(
+      response.headers.get("Location"),
+      new URL(`/i/${currentKey}`, url).toString(),
+    );
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
 
     // Another page's key doesn't resolve to this one.
     const other = await server.fetch(`/i/global/${"b".repeat(64)}-1.jpeg`);
     assert.equal(other.status, 404);
   });
 
-  test("serves an object under an old per-site prefix as is until it is replaced", async () => {
+  test("answers 404 for keys from before versioning, even when stored", async () => {
     const env = await worker.getEnv();
     const stored = `msk7vkfb-u4ks6195/${"b".repeat(64)}.jpeg`;
     await env.OG_BUCKET.put(stored, new Uint8Array([7]));
-    const response = await server.fetch(`/i/${stored}`, { redirect: "manual" });
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
-    await response.arrayBuffer();
+    await insertGlobalImage(
+      `global/${pageHash}-def456.jpeg`,
+      Date.now() + 60_000,
+    );
+
+    for (const key of [stored, `global/${pageHash}.jpeg`]) {
+      const response = await server.fetch(`/i/${key}`, { redirect: "manual" });
+      assert.equal(response.status, 404, key);
+      await response.arrayBuffer();
+    }
   });
 
   test("never sets cookies, even for signed-in browsers", async () => {
