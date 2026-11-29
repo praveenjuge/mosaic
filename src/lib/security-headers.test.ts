@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { addAcceptToVary } from "./security-headers";
+import { withSecurityHeaders } from "./security-headers";
 
 function headers(contentType: string, vary?: string) {
   return new Headers({
@@ -8,51 +8,53 @@ function headers(contentType: string, vary?: string) {
   });
 }
 
-describe("addAcceptToVary", () => {
+describe("Vary: Accept", () => {
   test("adds Accept to negotiable responses", () => {
-    const responseHeaders = headers("text/html; charset=utf-8");
-
-    addAcceptToVary(responseHeaders);
+    const responseHeaders = withSecurityHeaders(
+      new Response(null, { headers: headers("text/html; charset=utf-8") }),
+    ).headers;
 
     expect(responseHeaders.get("Vary")).toBe("Accept");
   });
 
   test("preserves existing Vary values", () => {
-    const responseHeaders = headers("application/json", "Origin");
-
-    addAcceptToVary(responseHeaders);
+    const responseHeaders = withSecurityHeaders(
+      new Response(null, { headers: headers("application/json", "Origin") }),
+    ).headers;
 
     expect(responseHeaders.get("Vary")).toBe("Origin, Accept");
   });
 
   test("does not duplicate Accept with different casing", () => {
-    const responseHeaders = headers("text/markdown", "Origin, accept");
-
-    addAcceptToVary(responseHeaders);
+    const responseHeaders = withSecurityHeaders(
+      new Response(null, {
+        headers: headers("text/markdown", "Origin, accept"),
+      }),
+    ).headers;
 
     expect(responseHeaders.get("Vary")).toBe("Origin, accept");
   });
 
   test("keeps a wildcard Vary header unchanged", () => {
-    const responseHeaders = headers("text/html", "*");
-
-    addAcceptToVary(responseHeaders);
+    const responseHeaders = withSecurityHeaders(
+      new Response(null, { headers: headers("text/html", "*") }),
+    ).headers;
 
     expect(responseHeaders.get("Vary")).toBe("*");
   });
 
   test("does not match a distinct media type containing an allowed string", () => {
-    const responseHeaders = headers("application/json-seq");
-
-    addAcceptToVary(responseHeaders);
+    const responseHeaders = withSecurityHeaders(
+      new Response(null, { headers: headers("application/json-seq") }),
+    ).headers;
 
     expect(responseHeaders.get("Vary")).toBeNull();
   });
 
   test("does not vary non-negotiable assets", () => {
-    const responseHeaders = headers("image/png");
-
-    addAcceptToVary(responseHeaders);
+    const responseHeaders = withSecurityHeaders(
+      new Response(null, { headers: headers("image/png") }),
+    ).headers;
 
     expect(responseHeaders.get("Vary")).toBeNull();
   });

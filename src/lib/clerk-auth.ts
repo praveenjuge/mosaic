@@ -3,10 +3,7 @@ export const signInPath = "/sign-in";
 export const signUpPath = "/sign-up";
 
 /** Route auth as `beforeLoad` sees it. */
-export type RouteAuth = {
-  userId: string | null;
-  isAuthenticated: boolean;
-};
+export type RouteAuth = { userId: string | null };
 
 /** Clerk cookies that mean a session exists or may need a handshake. */
 export function hasClerkSession(cookieHeader: string | null): boolean {
@@ -25,7 +22,7 @@ export function hasClerkSession(cookieHeader: string | null): boolean {
 }
 
 /** The part of the browser's `window.Clerk` that route auth reads. */
-export type BrowserClerk = {
+type BrowserClerk = {
   loaded?: boolean;
   user?: { id: string } | null;
   session?: { status?: string } | null;
@@ -36,13 +33,13 @@ export type BrowserClerk = {
  * Like the server's `auth()`, only an `active` session counts as signed in:
  * a `pending` one (sign-in tasks still to finish) is signed out.
  */
-export function routeAuthFromBrowserClerk(
+function routeAuthFromBrowserClerk(
   clerk: BrowserClerk | undefined,
 ): RouteAuth | null {
   if (!clerk?.loaded) return null;
   const userId =
     clerk.session?.status === "active" ? (clerk.user?.id ?? null) : null;
-  return { userId, isAuthenticated: userId !== null };
+  return { userId };
 }
 
 /**
@@ -50,10 +47,8 @@ export function routeAuthFromBrowserClerk(
  * only the server can tell. Signed-out pages don't load Clerk, so this keeps
  * their client navigations from asking the server who is signed in.
  */
-export function routeAuthFromCookies(cookies: string): RouteAuth | null {
-  return hasClerkSession(cookies)
-    ? null
-    : { userId: null, isAuthenticated: false };
+function routeAuthFromCookies(cookies: string): RouteAuth | null {
+  return hasClerkSession(cookies) ? null : { userId: null };
 }
 
 export async function getRouteAuth(): Promise<RouteAuth> {

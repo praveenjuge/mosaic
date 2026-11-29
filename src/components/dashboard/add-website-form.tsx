@@ -2,23 +2,25 @@ import { LoadingSpinner } from "@/components/spinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { FormEvent } from "react";
+import { useTransition, type FormEvent } from "react";
+import { useWebsiteActions } from "./use-website-actions";
 
-type WebsiteUrlFormProps = {
-  isSubmitting: boolean;
-  onSubmit: (url: string) => void;
-  submitLabel: string;
-};
-
-export function WebsiteUrlForm({
-  isSubmitting,
-  onSubmit,
+export function AddWebsiteForm({
   submitLabel,
-}: WebsiteUrlFormProps) {
+  onAdded,
+}: {
+  submitLabel: string;
+  onAdded?: () => void;
+}) {
+  const [isSubmitting, startSubmitting] = useTransition();
+  const { addWebsite } = useWebsiteActions();
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    onSubmit(formData.get("website")?.toString() ?? "");
+    const url = new FormData(event.currentTarget).get("website")?.toString();
+    startSubmitting(async () => {
+      if (await addWebsite(url ?? "")) onAdded?.();
+    });
   };
 
   return (

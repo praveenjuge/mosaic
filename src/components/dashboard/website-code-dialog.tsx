@@ -8,9 +8,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { Input, InputGroup } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { guideLinks } from "@/lib/content";
+import { guideLinks, contentLinks } from "@/lib/content";
 import { buildMetaTags, pageUrlFor, splitPageUrl } from "@/lib/meta-tags";
 import { imageEndpointUrl } from "@/lib/url";
 import { Link } from "@tanstack/react-router";
@@ -111,7 +111,7 @@ export function WebsiteCodeDialog({
         <div className="grid min-w-0 gap-4">
           <div className="grid gap-2">
             <Label htmlFor={pathId}>Page</Label>
-            <div className="border-input focus-within:border-ring focus-within:ring-ring/50 dark:bg-input/30 flex h-8 items-center rounded-lg border text-sm focus-within:ring-3">
+            <InputGroup className="text-sm">
               <span className="text-muted-foreground border-r px-2.5 select-none">
                 {protocol === "http:" ? "http://" : ""}
                 {hostname}/
@@ -126,7 +126,7 @@ export function WebsiteCodeDialog({
                 bare
                 className="h-full px-2.5"
               />
-            </div>
+            </InputGroup>
           </div>
           <div className="bg-muted/50 min-w-0 overflow-hidden rounded-lg border">
             <div className="flex items-center justify-between border-b px-3 py-1.5">
@@ -150,11 +150,7 @@ export function WebsiteCodeDialog({
           <div className="grid gap-2 border-t pt-4">
             <p className="text-muted-foreground text-xs">
               Using a framework? Follow its guide, then{" "}
-              <Link
-                to="/help/$slug"
-                params={{ slug: "test-your-social-previews" }}
-                className={inlineLinkClass}
-              >
+              <Link {...contentLinks.testPreviews} className={inlineLinkClass}>
                 test your previews
               </Link>
               .

@@ -13,9 +13,5 @@ export const Route = createFileRoute("/_public/")({
     }
   },
   component: HomeSignedOut,
-  head: () =>
-    buildSeoMeta({
-      description: homeDescription,
-      path: "/",
-    }),
+  head: () => buildSeoMeta({ description: homeDescription }),
 });

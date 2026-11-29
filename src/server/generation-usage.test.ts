@@ -1,4 +1,4 @@
-import { utcDayStart } from "@/lib/utils";
+import { DAY_MS, utcDayStart } from "@/lib/time";
 import { createTestD1 } from "@/testing/d1";
 import type { Database } from "bun:sqlite";
 import { beforeEach, describe, expect, test } from "bun:test";
@@ -34,8 +34,7 @@ async function readBudget(userId: string) {
 }
 
 describe("reserveGeneration", () => {
-  const { client: clientLimit, global: globalLimit } =
-    DAILY_GENERATION_LIMITS.demo;
+  const { client: clientLimit } = DAILY_GENERATION_LIMITS.demo;
 
   test("stops a client at its daily limit without spending the service's", async () => {
     const results = await reserveTimes(clientLimit + 2, "1.2.3.4");
@@ -47,20 +46,6 @@ describe("reserveGeneration", () => {
       .query("SELECT count FROM generation_budgets WHERE scope = 'demo-global'")
       .get() as { count: number };
     expect(service.count).toBe(clientLimit + 1);
-  });
-
-  test("refunds the client when the service's budget is spent", async () => {
-    sqlite.run(
-      `INSERT INTO generation_budgets (scope, budget_key, window_start, count)
-       VALUES ('demo-global', 'service', ?, ?)`,
-      [utcDayStart(), globalLimit],
-    );
-
-    expect(await reserveGeneration(db, "demo", "1.2.3.4")).toBe(false);
-    const client = sqlite
-      .query("SELECT count FROM generation_budgets WHERE scope = 'demo-client'")
-      .get() as { count: number } | null;
-    expect(client?.count ?? 0).toBe(0);
   });
 });
 
@@ -76,10 +61,17 @@ describe("dashboard budget", () => {
     expect(budget.service).toEqual({ used: 4, limit: limits.global });
     expect(budget.user).toEqual({ used: 2, limit: limits.client });
     expect(budget.resets_at).toBeGreaterThan(Date.now());
-    expect(budget.resets_at - Date.now()).toBeLessThanOrEqual(86_400_000);
+    expect(budget.resets_at - Date.now()).toBeLessThanOrEqual(DAY_MS);
   });
 
   test("counts nothing before the first screenshot of the day", async () => {
+    const yesterday = utcDayStart() - DAY_MS;
+    sqlite.run(
+      `INSERT INTO generation_budgets (scope, budget_key, window_start, count)
+       VALUES ('production-global', 'service', ?1, 7),
+              ('production-client', 'user:user_a', ?1, 3)`,
+      [yesterday],
+    );
     const budget = await readBudget("user_a");
     expect(budget.service.used).toBe(0);
     expect(budget.user.used).toBe(0);

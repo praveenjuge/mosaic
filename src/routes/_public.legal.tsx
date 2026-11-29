@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/page-header";
+import { Prose } from "@/components/prose";
 import { legalDocuments } from "@/lib/content";
 import { buildSeoMeta } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
@@ -27,13 +29,7 @@ function formatUpdated(value: string) {
 function LegalPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-10">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
-          {legalTitle}
-        </h1>
-        <p className="text-muted-foreground text-base md:text-lg">
-          {legalDescription}
-        </p>
+      <PageHeader title={legalTitle} description={legalDescription}>
         <nav aria-label="Documents" className="mt-2 flex flex-wrap gap-2">
           {legalDocuments.map((document) => (
             <a
@@ -45,7 +41,7 @@ function LegalPage() {
             </a>
           ))}
         </nav>
-      </header>
+      </PageHeader>
       {legalDocuments.map((document) => (
         <section
           key={document.slug}
@@ -60,11 +56,7 @@ function LegalPage() {
               Last updated {formatUpdated(document.updatedAt)}
             </p>
           </div>
-          {/* Build-time HTML from the repo's own Markdown (content-plugin.ts), never request input. nosemgrep */}
-          <div
-            className="prose prose-sm prose-neutral dark:prose-invert prose-headings:font-semibold prose-headings:tracking-tight max-w-none [&_pre]:overflow-x-auto"
-            dangerouslySetInnerHTML={{ __html: document.contentHtml }}
-          />
+          <Prose html={document.contentHtml} className="prose-sm" />
         </section>
       ))}
     </div>

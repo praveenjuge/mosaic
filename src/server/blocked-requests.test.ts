@@ -59,6 +59,12 @@ describe("blockedRequestPatterns", () => {
     expect(isBlockedRequest(page, "https://www.google-analytics.com/g")).toBe(
       true,
     );
+    expect(
+      isBlockedRequest(
+        "https://www.posthog.com/",
+        "https://us.i.posthog.com/e",
+      ),
+    ).toBe(false);
   });
 
   test("stay within Kitesurf's limits of 32 entries of 500 characters", () => {
@@ -67,16 +73,5 @@ describe("blockedRequestPatterns", () => {
     for (const pattern of patterns) {
       expect(pattern.length).toBeLessThanOrEqual(500);
     }
-  });
-
-  test("leave out the page's own host", () => {
-    const patterns = blockedRequestPatterns("https://www.posthog.com/").map(
-      // Mosaic's own tracker list, the strings sent to Browser Run. nosemgrep
-      (pattern) => new RegExp(pattern),
-    );
-    expect(patterns.length).toBeGreaterThan(0);
-    expect(
-      patterns.some((pattern) => pattern.test("https://us.i.posthog.com/e")),
-    ).toBe(false);
   });
 });

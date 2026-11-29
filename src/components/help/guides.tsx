@@ -43,7 +43,8 @@ export function GuideLink({ guide }: { guide: GuideLinkItem }) {
   );
 }
 
-/** Framework guides as a grid of tiles, for the help center. */
+export const guidesTitle = "Framework guides";
+
 export default function Guides({ guides }: { guides: GuideLinkItem[] }) {
   return (
     <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">

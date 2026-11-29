@@ -122,7 +122,6 @@ export class LazyClerkUI implements ClerkUIInstance {
       });
   }
 
-  /** Runs `call` on the real controls, loading the UI if `load` is set. */
   #forward(load: boolean, call: (controls: ComponentControls) => void) {
     if (!load && !this.#instance) return;
     this.#controls().then(call, reportError);

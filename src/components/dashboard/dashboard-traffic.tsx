@@ -1,13 +1,17 @@
 import { inlineLinkClass } from "@/components/inline-link";
 import { Skeleton } from "@/components/ui/skeleton";
+import { contentLinks } from "@/lib/content";
+import { formatNumber } from "@/lib/format";
 import {
   ANALYTICS_DAYS,
+  matchAnalytics,
   totalRequests,
   type DashboardAnalytics,
+  type ReadyAnalytics,
   type TrafficCounts,
 } from "@/lib/site-analytics";
 import { cleanDisplayUrl } from "@/lib/url";
-import { cn, formatNumber } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { DashboardPanel } from "./dashboard-panel";
 
@@ -59,7 +63,7 @@ function Legend({ totals }: { totals: TrafficCounts }) {
   );
 }
 
-type Day = Extract<DashboardAnalytics, { available: true }>["days"][number];
+type Day = ReadyAnalytics["days"][number];
 
 function Bar({ day, max }: { day: Day; max: number }) {
   const total = totalRequests(day);
@@ -111,11 +115,7 @@ function Bar({ day, max }: { day: Day; max: number }) {
   );
 }
 
-function TrafficChart({
-  analytics,
-}: {
-  analytics: Extract<DashboardAnalytics, { available: true }>;
-}) {
+function TrafficChart({ analytics }: { analytics: ReadyAnalytics }) {
   const max = Math.max(1, ...analytics.days.map(totalRequests));
 
   return (
@@ -207,16 +207,61 @@ export function DashboardTraffic({
       description={`Image requests for your websites, last ${ANALYTICS_DAYS} days`}
       className={className}
     >
-      {!analytics ? (
-        <div className="px-5 pb-4">
-          <Skeleton className="h-56 w-full" />
-        </div>
-      ) : analytics.available ? (
-        <TrafficChart analytics={analytics} />
-      ) : (
-        <Unavailable />
-      )}
+      {matchAnalytics(analytics, {
+        loading: () => (
+          <div className="px-5 pb-4">
+            <Skeleton className="h-56 w-full" />
+          </div>
+        ),
+        unavailable: () => <Unavailable />,
+        ready: (ready) => <TrafficChart analytics={ready} />,
+      })}
     </DashboardPanel>
+  );
+}
+
+function TopPagesList({ pages }: { pages: ReadyAnalytics["top_pages"] }) {
+  if (pages.length === 0) {
+    return (
+      <div className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-1 px-5 pb-6 text-center text-sm">
+        <p>No requests yet.</p>
+        <p>
+          Pages appear here once{" "}
+          <Link {...contentLinks.testPreviews} className={inlineLinkClass}>
+            their tags
+          </Link>{" "}
+          are live.
+        </p>
+      </div>
+    );
+  }
+  const max = Math.max(1, ...pages.map((page) => page.requests));
+  return (
+    <ol className="flex flex-col gap-1 px-3 pb-3">
+      {pages.map((page) => (
+        <li
+          key={page.page_url}
+          className="relative flex items-center gap-3 overflow-hidden rounded-md px-2 py-1.5 text-sm"
+        >
+          <span
+            aria-hidden="true"
+            className="bg-chart-1/10 absolute inset-y-0 left-0 rounded-md"
+            style={{ width: `${(page.requests / max) * 100}%` }}
+          />
+          <a
+            href={page.page_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="relative min-w-0 flex-1 truncate hover:underline"
+          >
+            {cleanDisplayUrl(page.page_url)}
+          </a>
+          <span className="text-muted-foreground relative tabular-nums">
+            {formatNumber(page.requests)}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -225,64 +270,22 @@ export function DashboardTopPages({
 }: {
   analytics: DashboardAnalytics | null;
 }) {
-  const pages = analytics?.available ? analytics.top_pages : [];
-  const max = Math.max(1, ...pages.map((page) => page.requests));
-
   return (
     <DashboardPanel
       title="Top pages"
       description={`Most requested images, last ${ANALYTICS_DAYS} days`}
     >
-      {!analytics ? (
-        <div className="flex flex-col gap-2 px-5 pb-4">
-          {[0, 1, 2, 3].map((index) => (
-            <Skeleton key={index} className="h-7 w-full" />
-          ))}
-        </div>
-      ) : !analytics.available ? (
-        <Unavailable />
-      ) : pages.length === 0 ? (
-        <div className="text-muted-foreground flex flex-1 flex-col items-center justify-center gap-1 px-5 pb-6 text-center text-sm">
-          <p>No requests yet.</p>
-          <p>
-            Pages appear here once{" "}
-            <Link
-              to="/help/$slug"
-              params={{ slug: "test-your-social-previews" }}
-              className={inlineLinkClass}
-            >
-              their tags
-            </Link>{" "}
-            are live.
-          </p>
-        </div>
-      ) : (
-        <ol className="flex flex-col gap-1 px-3 pb-3">
-          {pages.map((page) => (
-            <li
-              key={page.page_url}
-              className="relative flex items-center gap-3 overflow-hidden rounded-md px-2 py-1.5 text-sm"
-            >
-              <span
-                aria-hidden="true"
-                className="bg-chart-1/10 absolute inset-y-0 left-0 rounded-md"
-                style={{ width: `${(page.requests / max) * 100}%` }}
-              />
-              <a
-                href={page.page_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="relative min-w-0 flex-1 truncate hover:underline"
-              >
-                {cleanDisplayUrl(page.page_url)}
-              </a>
-              <span className="text-muted-foreground relative tabular-nums">
-                {formatNumber(page.requests)}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
+      {matchAnalytics(analytics, {
+        loading: () => (
+          <div className="flex flex-col gap-2 px-5 pb-4">
+            {[0, 1, 2, 3].map((index) => (
+              <Skeleton key={index} className="h-7 w-full" />
+            ))}
+          </div>
+        ),
+        unavailable: () => <Unavailable />,
+        ready: ({ top_pages }) => <TopPagesList pages={top_pages} />,
+      })}
     </DashboardPanel>
   );
 }

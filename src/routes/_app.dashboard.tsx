@@ -1,5 +1,5 @@
 import DashboardPage from "@/components/dashboard/dashboard-page";
-import { pageTitle } from "@/lib/seo";
+import { buildPrivateHead } from "@/lib/seo";
 import type { DashboardAnalytics } from "@/lib/site-analytics";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -22,12 +22,7 @@ export const Route = createFileRoute("/_app/dashboard")({
       dashboardAnalytics,
     };
   },
-  head: () => ({
-    meta: [
-      { title: pageTitle("Dashboard") },
-      { name: "robots", content: "noindex, nofollow" },
-    ],
-  }),
+  head: () => buildPrivateHead("Dashboard"),
   component: Dashboard,
 });
 

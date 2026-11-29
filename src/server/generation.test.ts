@@ -1,4 +1,4 @@
-import { utcDayStart } from "@/lib/utils";
+import { utcDayStart } from "@/lib/time";
 import { DAILY_GENERATION_LIMITS } from "@/server/generation-usage";
 import { createTestD1 } from "@/testing/d1";
 import {
@@ -197,8 +197,8 @@ describe("regeneratePage", () => {
 
     const result = await regeneratePage(
       "https://example.com/",
-      requestUrl,
       "user_a",
+      requestUrl,
     );
 
     expect(result.status).toBe("ready");
@@ -211,7 +211,7 @@ describe("regeneratePage", () => {
     addOldImage(Date.now() + 60_000);
 
     await expect(
-      regeneratePage("https://example.com/", requestUrl, "user_a"),
+      regeneratePage("https://example.com/", "user_a", requestUrl),
     ).rejects.toThrow("Image not found.");
     expect(storedKey()).toBe(oldKey);
     expect(screenshots).toBe(0);

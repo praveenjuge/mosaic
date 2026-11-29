@@ -1,70 +1,35 @@
 /// <reference types="vite/client" />
 
 import { getRouteAuth } from "@/lib/clerk-auth";
-import { website_description, website_name } from "@/lib/constants";
-import { buildOrganizationJsonLd, pageTitle } from "@/lib/seo";
+import { website_name } from "@/lib/constants";
+import { describePage, organizationJsonLdScript } from "@/lib/seo";
 import { themeScript } from "@/lib/theme";
-import { getOgImageUrl } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import {
   HeadContent,
   Outlet,
   Scripts,
-  createRootRouteWithContext,
+  createRootRoute,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { Suspense, type ReactNode } from "react";
 import { DefaultCatchBoundary } from "../components/default-catch-boundary";
+import Footer from "../components/footer";
+import Header from "../components/header/header";
 import { NotFound } from "../components/not-found";
 import appCss from "../styles/app.css?url";
 
-const homeOgImage = getOgImageUrl("");
-
-// The root router context is intentionally empty; child routes augment it via
-// `beforeLoad` (see `auth`). `{}` is required here for that augmentation to work.
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export const Route = createRootRouteWithContext<{}>()({
+export const Route = createRootRoute({
   head: () => ({
+    // Defaults for pages without their own; a page's tags replace these.
     meta: [
       { charSet: "utf-8" },
-      { title: pageTitle() },
-      {
-        name: "viewport",
-        content: "width=device-width, initial-scale=1",
-      },
-      {
-        name: "description",
-        content: website_description,
-      },
-      {
-        name: "theme-color",
-        content: "#059669",
-      },
-      {
-        name: "application-name",
-        content: website_name,
-      },
-      {
-        property: "og:site_name",
-        content: website_name,
-      },
-      {
-        property: "og:type",
-        content: "website",
-      },
-      {
-        property: "og:image",
-        content: homeOgImage,
-      },
-      {
-        name: "twitter:card",
-        content: "summary_large_image",
-      },
-      {
-        name: "twitter:image",
-        content: homeOgImage,
-      },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "theme-color", content: "#059669" },
+      { name: "application-name", content: website_name },
+      { property: "og:site_name", content: website_name },
+      ...describePage(),
     ],
     links: [
       // The stylesheet names this font, so without a preload the browser
@@ -81,6 +46,7 @@ export const Route = createRootRouteWithContext<{}>()({
       { rel: "icon", type: "image/svg+xml", href: "/icon.svg" },
       { rel: "apple-touch-icon", href: "/apple-icon.png" },
     ],
+    scripts: [organizationJsonLdScript],
   }),
   // `/use` and `/i/*` answer in src/server.ts, and server-handler routes
   // (robots.txt) before the router runs, so this never runs for them.
@@ -90,14 +56,21 @@ export const Route = createRootRouteWithContext<{}>()({
       <DefaultCatchBoundary {...props} />
     </RootDocument>
   ),
-  notFoundComponent: NotFound,
+  // Unmatched paths and every loader's `notFound()` land here, in place of
+  // the layouts (no other route has a notFoundComponent), so it adds the
+  // site's header and footer itself.
+  notFoundComponent: () => (
+    <>
+      <Header />
+      <main className="flex flex-1 flex-col">
+        <NotFound />
+      </main>
+      <Footer />
+    </>
+  ),
   component: RootComponent,
 });
 
-/**
- * Clerk's provider mounts only in the `_app` and `_auth` layouts, so
- * signed-out pages download none of Clerk.
- */
 function RootComponent() {
   return (
     <RootDocument>
@@ -109,9 +82,6 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: { children: ReactNode }) {
-  const organizationJsonLd = JSON.stringify(buildOrganizationJsonLd());
-  const shouldRenderStructuredData = typeof document === "undefined";
-
   return (
     <html
       lang="en"
@@ -126,12 +96,6 @@ function RootDocument({ children }: { children: ReactNode }) {
         {/* Before the stylesheet, so the first paint has the right theme. */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <HeadContent />
-        {shouldRenderStructuredData ? (
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{ __html: organizationJsonLd }}
-          />
-        ) : null}
       </head>
       <body className="relative flex min-h-screen flex-col text-sm">
         {children}

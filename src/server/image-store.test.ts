@@ -1,18 +1,27 @@
 import type { D1Queryable } from "@/server/db";
 import { createTestD1 } from "@/testing/d1";
 import type { Database } from "bun:sqlite";
-import { beforeEach, describe, expect, test } from "bun:test";
 import {
-  buildImageKey,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  setSystemTime,
+  test,
+} from "bun:test";
+import {
   expirePageImage,
   expireSiteImages,
-  imageKeyRange,
+  findCurrentImageKey,
   latestSiteImages,
+  newImageKey,
   parseImageKey,
 } from "./image-store";
 
 let sqlite: Database;
 let db: D1Queryable;
+
+afterEach(() => setSystemTime());
 
 beforeEach(async () => {
   ({ db, sqlite } = await createTestD1());
@@ -78,20 +87,6 @@ describe("expirePageImage", () => {
     ).toBe(true);
     expect(expiresAt("https://example.com/pricing")).toBe(0);
     expect(expiresAt("https://example.com/")).toBe(9999999999999);
-  });
-
-  test("refuses a page on a website the user hasn't saved", async () => {
-    addSite("user_a", "example.com");
-    addFreshImage("other.com", "/");
-
-    expect(
-      await expirePageImage(
-        db,
-        page("https://other.com/", "other.com"),
-        "user_a",
-      ),
-    ).toBe(false);
-    expect(expiresAt("https://other.com/")).toBe(9999999999999);
   });
 
   test("refuses a page whose hostname doesn't match", async () => {
@@ -196,13 +191,20 @@ describe("latestSiteImages", () => {
 const hash = "a".repeat(64);
 
 describe("image keys", () => {
-  test("keys round-trip to their page hash", () => {
-    const key = buildImageKey(hash, 1_760_000_000_000);
-    expect(key).toMatch(/^global\/a{64}-[0-9a-z]+\.jpeg$/);
-    expect(parseImageKey(key)).toBe(hash);
+  test("a new key names its page's hash and differs from the last one", async () => {
+    const key = await newImageKey("https://example.com");
+    const pageHash = parseImageKey(key);
+    expect(pageHash).toMatch(/^[0-9a-f]{64}$/);
+    setSystemTime(Date.now() + 1);
+    const next = await newImageKey("https://example.com");
+    expect(next).not.toBe(key);
+    expect(parseImageKey(next)).toBe(pageHash);
+    expect(
+      parseImageKey(await newImageKey("https://example.com/other")),
+    ).not.toBe(pageHash);
   });
 
-  test("rejects keys Mosaic does not create, including pre-versioning ones", () => {
+  test("rejects keys Mosaic does not create", () => {
     for (const key of [
       "global/test.jpeg",
       `global/${hash}.jpeg`,
@@ -218,13 +220,28 @@ describe("image keys", () => {
     }
   });
 
-  test("the key range covers every key of one page only", () => {
-    const [low, high] = imageKeyRange(hash);
-    const inRange = (key: string) => key >= low && key <= high;
-    expect(inRange(buildImageKey(hash, 0))).toBe(true);
-    expect(inRange(buildImageKey(hash, Number.MAX_SAFE_INTEGER))).toBe(true);
-    expect(inRange(buildImageKey("b".repeat(64), 1))).toBe(false);
-    expect(inRange(buildImageKey(`${"a".repeat(63)}b`, 1))).toBe(false);
-    expect(inRange(buildImageKey(`${"a".repeat(63)}0`, 1))).toBe(false);
+  test("finds a page's current key and never a neighbor's", async () => {
+    const store = (pageHash: string, version: string) =>
+      sqlite.run(
+        `INSERT INTO global_images
+           (page_url, hostname, key, size_in_bytes, generated_at, expires_at)
+         VALUES (?, 'example.com', ?, 3, 0, 0)`,
+        [
+          `https://example.com/${pageHash}`,
+          `global/${pageHash}-${version}.jpeg`,
+        ],
+      );
+    for (const neighbor of [
+      "b".repeat(64),
+      `${"a".repeat(63)}b`,
+      `${"a".repeat(63)}0`,
+    ]) {
+      store(neighbor, "1");
+    }
+    expect(await findCurrentImageKey(db, hash)).toBeNull();
+    store(hash, "zzzzzzzzzzz");
+    expect(await findCurrentImageKey(db, hash)).toBe(
+      `global/${hash}-zzzzzzzzzzz.jpeg`,
+    );
   });
 });

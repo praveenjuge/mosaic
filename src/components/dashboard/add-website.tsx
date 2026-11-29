@@ -7,21 +7,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Plus } from "vadivam-react";
-import { useWebsiteActions } from "./use-website-actions";
-import { WebsiteUrlForm } from "./website-url-form";
+import { AddWebsiteForm } from "./add-website-form";
 
 export default function AddWebsite() {
   const [open, setOpen] = useState(false);
-  const [isSaving, startSaving] = useTransition();
-  const { addWebsite } = useWebsiteActions();
-
-  const handleSubmit = (url: string) => {
-    startSaving(async () => {
-      if (await addWebsite(url)) setOpen(false);
-    });
-  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -38,10 +29,11 @@ export default function AddWebsite() {
             Enter the URL of the website you want to add.
           </DialogDescription>
         </DialogHeader>
-        <WebsiteUrlForm
-          isSubmitting={isSaving}
-          onSubmit={handleSubmit}
+        <AddWebsiteForm
           submitLabel="Add"
+          onAdded={() => {
+            setOpen(false);
+          }}
         />
       </DialogContent>
     </Dialog>

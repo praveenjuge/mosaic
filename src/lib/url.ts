@@ -42,7 +42,7 @@ function ipv4ToNumber(hostname: string): number | null {
 }
 
 /** Reject local, private, link-local, multicast, and reserved literal targets. */
-export function isBlockedOutboundHostname(hostname: string): boolean {
+function isBlockedOutboundHostname(hostname: string): boolean {
   const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, "");
 
   if (
@@ -97,7 +97,7 @@ export function isBlockedOutboundHostname(hostname: string): boolean {
   );
 }
 
-export function isSelfReferentialUseUrl(
+function isSelfReferentialUseUrl(
   candidate: URL,
   requestHostname: string,
 ): boolean {
@@ -114,7 +114,7 @@ export function isSelfReferentialUseUrl(
 
 export function validateOutboundUrl(
   candidate: URL,
-  requestHostname?: string,
+  requestHostname: string,
 ): string | null {
   if (candidate.protocol !== "http:" && candidate.protocol !== "https:") {
     return "Only HTTP and HTTPS URLs are supported.";
@@ -125,7 +125,7 @@ export function validateOutboundUrl(
   if (isBlockedOutboundHostname(candidate.hostname)) {
     return "Local and private network URLs are not allowed.";
   }
-  if (requestHostname && isSelfReferentialUseUrl(candidate, requestHostname)) {
+  if (isSelfReferentialUseUrl(candidate, requestHostname)) {
     return "URL may not target this service's /use endpoint.";
   }
   return null;
@@ -149,9 +149,14 @@ export function cleanDisplayUrl(value: string) {
   return stripTrailingSlashes(value).replace(/^https?:\/\//, "");
 }
 
+/** An absolute URL on Mosaic's own site, relative to `VITE_SITE_URL`. */
+export function siteUrl(path = "") {
+  return new URL(path.replace(/^\//, ""), publicEnv.siteUrl).toString();
+}
+
 /** The `/use` URL that gives a page its OG image. */
 export function imageEndpointUrl(targetUrl: string) {
-  const endpoint = new URL("use", publicEnv.siteUrl);
+  const endpoint = new URL(siteUrl("use"));
   endpoint.searchParams.set("url", targetUrl);
   return endpoint.toString();
 }
@@ -163,11 +168,4 @@ export function imageEndpointUrl(targetUrl: string) {
  */
 export function publicImageUrl(key: string, origin = publicEnv.siteUrl) {
   return new URL(`/i/${key}`, origin).toString();
-}
-
-/** The `/use` URL that screenshots one of Mosaic's own pages. */
-export function getOgImageUrl(slug: string) {
-  return imageEndpointUrl(
-    new URL(slug.replace(/^\//, ""), publicEnv.siteUrl).toString(),
-  );
 }

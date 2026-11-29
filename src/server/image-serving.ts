@@ -10,11 +10,7 @@
 
 import { publicImageUrl } from "@/lib/url";
 import { cacheAfterResponse } from "@/server/cache";
-import {
-  findImageKeyInRange,
-  imageKeyRange,
-  parseImageKey,
-} from "@/server/image-store";
+import { findCurrentImageKey, parseImageKey } from "@/server/image-store";
 import { env } from "cloudflare:workers";
 
 const IMMUTABLE = "public, max-age=31536000, immutable";
@@ -56,7 +52,7 @@ export function cacheGeneratedImage(
 function notFound(): Response {
   return new Response("Not found", {
     status: 404,
-    headers: { "Cache-Control": "no-store" },
+    headers: { "Cache-Control": NO_STORE },
   });
 }
 
@@ -83,11 +79,11 @@ export async function serveImage(request: Request): Promise<Response> {
     ? await env.OG_BUCKET.head(key)
     : await env.OG_BUCKET.get(key);
   if (!object) {
-    const currentKey = await findImageKeyInRange(
+    const currentKey = await findCurrentImageKey(
       // The primary: a lagging replica could still name the key that was
       // just deleted, and misses are rare.
       env.DB.withSession("first-primary"),
-      imageKeyRange(pageHash),
+      pageHash,
     );
     if (currentKey && currentKey !== key) {
       return new Response(null, {

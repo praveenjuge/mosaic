@@ -27,10 +27,20 @@ function useDropdownMenu() {
   return context;
 }
 
-function DropdownMenu({ children }: { children: React.ReactNode }) {
+function DropdownMenu({
+  onOpenChange,
+  children,
+}: {
+  onOpenChange?: (open: boolean) => void;
+  children: React.ReactNode;
+}) {
   const id = React.useId();
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpenState] = React.useState(false);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   return (
     <DropdownMenuContext value={{ id, open, setOpen, triggerRef }}>
       {children}
@@ -65,8 +75,10 @@ function menuItems(menu: HTMLElement) {
   ];
 }
 
-/** Below the trigger, start-aligned, kept inside the viewport. */
-function placeMenu(menu: HTMLElement, trigger: HTMLElement) {
+type Align = "start" | "end";
+
+/** Below the trigger, lined up with its `align` edge, kept inside the viewport. */
+function placeMenu(menu: HTMLElement, trigger: HTMLElement, align: Align) {
   const gap = 4;
   const margin = 8;
   const anchor = trigger.getBoundingClientRect();
@@ -78,19 +90,21 @@ function placeMenu(menu: HTMLElement, trigger: HTMLElement) {
     below + height > viewportHeight - margin && anchor.top - gap - height > 0
       ? anchor.top - gap - height
       : below;
+  const preferredLeft = align === "end" ? anchor.right - width : anchor.left;
   const left = Math.max(
     margin,
-    Math.min(anchor.left, viewportWidth - margin - width),
+    Math.min(preferredLeft, viewportWidth - margin - width),
   );
   menu.style.top = `${top}px`;
   menu.style.left = `${left}px`;
 }
 
 function DropdownMenuContent({
+  align = "start",
   className,
   children,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & { align?: Align }) {
   const { id, open, setOpen, triggerRef } = useDropdownMenu();
   const ref = React.useRef<HTMLDivElement>(null);
 
@@ -117,7 +131,7 @@ function DropdownMenuContent({
         const isOpen = event.newState === "open";
         setOpen(isOpen);
         if (!isOpen) return;
-        if (triggerRef.current) placeMenu(menu, triggerRef.current);
+        if (triggerRef.current) placeMenu(menu, triggerRef.current, align);
         menu.style.visibility = "";
         menuItems(menu)[0]?.focus();
       }}
@@ -186,9 +200,24 @@ function DropdownMenuItem({
   );
 }
 
+function DropdownMenuSeparator({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      role="separator"
+      data-slot="dropdown-menu-separator"
+      className={cn("bg-border -mx-1 my-1 h-px", className)}
+      {...props}
+    />
+  );
+}
+
 export {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 };

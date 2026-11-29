@@ -1,4 +1,4 @@
-import { formatDate, formatRelativeTime } from "@/lib/utils";
+import { formatDate, formatRelativeTime } from "@/lib/format";
 
 /**
  * "5m ago", with the exact time on hover. The server and the browser can

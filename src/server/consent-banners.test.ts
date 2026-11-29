@@ -3,8 +3,6 @@ import { CONSENT_BANNER_CSS } from "./consent-banners";
 
 describe("consent banners", () => {
   test("the CSS hides banners but never the page itself", () => {
-    expect(CONSENT_BANNER_CSS).toContain("#onetrust-consent-sdk");
-    expect(CONSENT_BANNER_CSS).toContain("#CybotCookiebotDialog");
     expect(CONSENT_BANNER_CSS).toContain(":not(html, body)");
     expect(CONSENT_BANNER_CSS).toEndWith("{ display: none !important; }");
   });

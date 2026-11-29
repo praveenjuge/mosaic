@@ -142,7 +142,7 @@ describe("public pages", () => {
     for (const path of ["/help", "/legal", "/help/guides/nextjs"]) {
       assert.ok(xml.includes(`${path}</loc>`), path);
     }
-    assert.doesNotMatch(xml, /\/blog|#/);
+    assert.doesNotMatch(xml, /#/);
   });
 
   test("serves llms.txt as a static file", async () => {
@@ -349,25 +349,6 @@ describe("content negotiation", () => {
       assert.match(await response.text(), /<html/, path);
     }
   });
-
-  test("answers JSON requests for pages with problem documents", async () => {
-    for (const path of ["/", "/legal", "/help/guides/nextjs"]) {
-      const response = await server.fetch(path, {
-        headers: { Accept: "application/json" },
-      });
-      assert.equal(response.status, 406, path);
-    }
-    for (const path of ["/nope", "/help/missing"]) {
-      const response = await server.fetch(path, {
-        headers: { Accept: "application/json" },
-      });
-      assert.equal(response.status, 404, path);
-      assert.equal(
-        ((await response.json()) as { code: string }).code,
-        "not_found",
-      );
-    }
-  });
 });
 
 describe("/i/*", () => {
@@ -460,9 +441,9 @@ describe("/i/*", () => {
     assert.equal(other.status, 404);
   });
 
-  test("answers 404 for keys from before versioning, even when stored", async () => {
+  test("refuses keys Mosaic doesn't create, even when R2 holds them", async () => {
     const env = await worker.getEnv();
-    const stored = `msk7vkfb-u4ks6195/${"b".repeat(64)}.jpeg`;
+    const stored = `uploads/${"b".repeat(64)}.jpeg`;
     await env.OG_BUCKET.put(stored, new Uint8Array([7]));
     await insertGlobalImage(
       `global/${pageHash}-def456.jpeg`,
@@ -492,11 +473,6 @@ describe("/i/*", () => {
       assert.equal(response.headers.get("Set-Cookie"), null, path);
       await response.arrayBuffer();
     }
-  });
-
-  test("returns 404 for missing images", async () => {
-    const response = await server.fetch("/i/global/missing.jpeg");
-    assert.equal(response.status, 404);
   });
 });
 

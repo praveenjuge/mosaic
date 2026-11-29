@@ -1,11 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import {
-  canonicalPage,
-  imageEndpointUrl,
-  isBlockedOutboundHostname,
-  isSelfReferentialUseUrl,
-  validateOutboundUrl,
-} from "./url";
+import { canonicalPage, imageEndpointUrl, validateOutboundUrl } from "./url";
+
+const validate = (url: string) =>
+  validateOutboundUrl(new URL(url), "mosaic.example");
 
 describe("outbound URL security", () => {
   test.each([
@@ -22,44 +19,35 @@ describe("outbound URL security", () => {
     "::ffff:ac10:1",
     "::ffff:a9fe:101",
   ])("blocks non-public hostname %s", (hostname) => {
-    expect(isBlockedOutboundHostname(hostname)).toBe(true);
+    const host = hostname.includes(":") ? `[${hostname}]` : hostname;
+    expect(validate(`https://${host}/`)).toContain("private network");
   });
 
   test.each(["example.com", "fcdomain.com", "1.1.1.1", "2001:4860:4860::8888"])(
     "allows public hostname %s",
     (hostname) => {
-      expect(isBlockedOutboundHostname(hostname)).toBe(false);
+      const host = hostname.includes(":") ? `[${hostname}]` : hostname;
+      expect(validate(`https://${host}/`)).toBeNull();
     },
   );
 
   test("blocks the configured /use endpoint but allows ordinary app pages", () => {
     expect(
-      isSelfReferentialUseUrl(
-        new URL("https://mosaic.example/use?url=https://example.com"),
-        "mosaic.example",
-      ),
-    ).toBe(true);
-    expect(
-      isSelfReferentialUseUrl(
-        new URL("https://mosaic.example/docs"),
-        "mosaic.example",
-      ),
-    ).toBe(false);
+      validate("https://mosaic.example/use?url=https://example.com"),
+    ).toContain("/use endpoint");
+    expect(validate("https://mosaic.example/docs")).toBeNull();
   });
 
   test("blocks recursive workers.dev targets", () => {
-    expect(
-      validateOutboundUrl(
-        new URL("https://mosaic.account.workers.dev/use"),
-        "mosaic.example",
-      ),
-    ).toContain("/use endpoint");
+    expect(validate("https://mosaic.account.workers.dev/use")).toContain(
+      "/use endpoint",
+    );
   });
 
   test("blocks URLs with embedded credentials", () => {
-    expect(
-      validateOutboundUrl(new URL("https://user:secret@example.com/page")),
-    ).toContain("credentials");
+    expect(validate("https://user:secret@example.com/page")).toContain(
+      "credentials",
+    );
   });
 });
 

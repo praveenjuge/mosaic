@@ -13,12 +13,13 @@
  * `src/server.ts` adds the CORS and security headers.
  */
 
+import type { DemoPreview, DemoResponse } from "@/lib/types";
+import { publicImageUrl } from "@/lib/url";
 import { recordGenerationEvent } from "@/server/analytics";
 import {
   fetchPageWithinBudget,
   generateImage,
   resolveTarget,
-  targetImageUrl,
   type Target,
 } from "@/server/generation";
 import { requestClientKey } from "@/server/generation-usage";
@@ -90,14 +91,14 @@ async function handleDemoRequest(
   const rateLimit = await env.DEMO_RATE_LIMITER.limit({ key: client });
   if (!rateLimit.success) {
     return json(
-      { error: "Too many demo requests. Please try again in a minute." },
+      {
+        error: "Too many demo requests. Please try again in a minute.",
+      } satisfies DemoResponse,
       429,
       { "Retry-After": "60" },
     );
   }
 
-  // One fetch validates the redirect chain for the screenshot and supplies
-  // the HTML for the metadata.
   const fetched = await fetchPageWithinBudget(env.DB, "demo", client, target);
   if (!fetched) {
     return json(
@@ -109,7 +110,7 @@ async function handleDemoRequest(
         imageUrl: fallbackImageUrl(request),
         notice:
           "Live screenshot capacity is currently busy. Showing an example image.",
-      },
+      } satisfies DemoPreview,
       200,
       noStore,
     );
@@ -141,7 +142,7 @@ async function handleDemoRequest(
                 : "Failed to generate OG image",
           }
         : {}),
-    },
+    } satisfies DemoPreview,
     200,
     noStore,
   );
@@ -192,7 +193,7 @@ async function handleProductionRequest(
   }
   if (remembered?.kind === "fresh") {
     record("cache_hit");
-    return redirect(targetImageUrl(target, remembered.key));
+    return redirect(publicImageUrl(remembered.key, requestOrigin));
   }
 
   // A session lets these lookups hit the nearest D1 read replica. Later
@@ -221,21 +222,20 @@ async function handleProductionRequest(
       // The generation lock dedupes concurrent refreshes of one page.
       waitUntil(generateImage(db, target, requestClientKey(request)));
     }
-    return redirect(targetImageUrl(target, image.key));
+    return redirect(publicImageUrl(image.key, requestOrigin));
   }
 
-  // No image yet: this request waits for the first one.
   const result = await generateImage(db, target, requestClientKey(request));
   if (result.status === "ready") {
-    return redirect(targetImageUrl(target, result.key));
+    return redirect(publicImageUrl(result.key, requestOrigin));
   }
   if (result.status === "locked") {
     const key = await waitForFirstImage(pageUrl);
-    if (key) return redirect(targetImageUrl(target, key));
+    if (key) return redirect(publicImageUrl(key, requestOrigin));
     return json(
       { error: "This image is already being generated. Please retry shortly." },
       503,
-      { "Retry-After": "2", "Cache-Control": "no-store" },
+      { "Retry-After": "2", "Cache-Control": NO_STORE },
     );
   }
   return redirect(fallbackImageUrl(request));
@@ -259,7 +259,6 @@ export async function handleUseRequest(request: Request): Promise<Response> {
     const target = resolveTarget(rawUrl, request.url);
     if ("error" in target) return json({ error: target.error }, 400);
 
-    // Awaited so the catch below answers rejections too.
     return await (searchParams.get("mode") === "demo"
       ? handleDemoRequest(request, target)
       : handleProductionRequest(request, target));

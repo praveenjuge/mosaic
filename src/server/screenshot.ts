@@ -1,7 +1,6 @@
 import { OG_IMAGE_SIZE } from "@/lib/constants";
 import { blockedRequestPatterns } from "@/server/blocked-requests";
 import { CONSENT_BANNER_CSS } from "@/server/consent-banners";
-import { screenshotWithRetry } from "@/server/screenshot-retry";
 import { env } from "cloudflare:workers";
 
 /**
@@ -11,7 +10,7 @@ import { env } from "cloudflare:workers";
  * denies, so spoofing it cannot grant access.
  */
 const MOSAIC_RENDERER_MARKER = "MosaicBrowserRun/1.0";
-export const MOSAIC_RENDERER_USER_AGENT =
+const MOSAIC_RENDERER_USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " +
   "AppleWebKit/537.36 (KHTML, like Gecko) " +
   `Chrome/152.0.0.0 Safari/537.36 ${MOSAIC_RENDERER_MARKER}`;
@@ -45,8 +44,18 @@ export function isMosaicRendererRequest(request: Request): boolean {
  * `bestAttempt` takes the screenshot anyway when a page never goes idle
  * within the timeout, instead of failing after it. The timeout leaves room
  * for the page fetch inside the ~30 s a background refresh gets after its
- * response. Failures are retried once, as `screenshotWithRetry` describes.
+ * response.
+ *
+ * Production `/use` logs show Browser Run failing transiently (empty-message
+ * throws from the binding that the same URL's next request does not repeat),
+ * so binding throws and 429/5xx answers are retried once. Other 4xx answers
+ * reject the options or the URL, so retrying them only costs a second
+ * browser run. A recovered failure still logs a `[SCREENSHOT]` warning, so
+ * intermittent Browser Run trouble stays visible in Observability.
  */
+const MAX_ATTEMPTS = 2;
+const RETRY_DELAY_MS = 250;
+
 export async function takeScreenshot(url: string): Promise<ArrayBuffer> {
   const options: BrowserRunScreenshotOptions = {
     url,
@@ -68,13 +77,31 @@ export async function takeScreenshot(url: string): Promise<ArrayBuffer> {
     screenshotOptions: { type: "jpeg", quality: 80 },
   };
 
-  return screenshotWithRetry(
-    // `env.BROWSER` is an RPC stub, so its methods cannot be detached with
-    // `.bind()`: on the stub that property access is itself an RPC call to
-    // a method named "bind", which the receiver does not implement. A plain
-    // local closure keeps the call on the stub.
-    (action: "screenshot", opts: BrowserRunScreenshotOptions) =>
-      env.BROWSER.quickAction(action, opts),
-    options,
-  );
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    if (attempt > 1) {
+      console.warn(
+        "[SCREENSHOT] Browser Run attempt failed, retrying once:",
+        lastError,
+      );
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    }
+    let response: Response;
+    try {
+      // `env.BROWSER` is an RPC stub: reading `.bind` (or detaching the
+      // method) is itself an RPC call the receiver doesn't implement, so the
+      // method is always called on the stub.
+      response = await env.BROWSER.quickAction("screenshot", options);
+    } catch (error) {
+      lastError = error;
+      continue;
+    }
+    if (response.ok) return response.arrayBuffer();
+    const message = await response.text().catch(() => "");
+    lastError = new Error(
+      `Browser Run returned ${response.status}: ${message}`,
+    );
+    if (response.status !== 429 && response.status < 500) break;
+  }
+  throw lastError;
 }

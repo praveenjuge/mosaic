@@ -12,7 +12,7 @@ export default function CTA() {
         Let your website be its own preview
       </h2>
       <p className="text-primary-foreground/70 mx-auto mt-4 max-w-md text-base text-balance">
-        Add your first site in under a minute. Free to start, no card needed.
+        Add your first site in under a minute. It&apos;s free, no card needed.
       </p>
       <div className="mt-8 flex justify-center">
         <SignUpLink

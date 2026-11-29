@@ -1,6 +1,9 @@
 import type { DashboardAnalytics } from "@/lib/site-analytics";
-import type { DashboardImageSummary, DashboardStats } from "@/lib/types";
-import { stripTrailingSlashes } from "@/lib/url";
+import type {
+  DashboardImageSummary,
+  DashboardStats,
+  DashboardWebsite,
+} from "@/lib/types";
 import { querySiteAnalytics } from "@/server/analytics";
 import {
   dashboardBudget,
@@ -10,8 +13,6 @@ import { latestSiteImages } from "@/server/image-store";
 import { authMiddleware } from "@/server/middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { env } from "cloudflare:workers";
-
-type WebsiteRow = DashboardStats["websites"][number];
 
 export const getDashboardStats = createServerFn()
   .middleware([authMiddleware])
@@ -31,7 +32,6 @@ export const getDashboardStats = createServerFn()
         .prepare(
           `SELECT s.id,
                   s.url_base,
-                  s.created_at,
                   COUNT(g.hostname) AS image_count,
                   MAX(g.generated_at) AS last_generated_at
            FROM sites s
@@ -45,20 +45,10 @@ export const getDashboardStats = createServerFn()
       dashboardBudgetStatement(session, context.userId),
     ]);
 
-    const websiteRows = (websites as D1Result<WebsiteRow>).results;
     return {
-      total_websites: websiteRows.length,
-      total_images: websiteRows.reduce(
-        (total, website) => total + website.image_count,
-        0,
-      ),
-      websites: websiteRows,
-      latest_screenshots: (
-        latestImages as D1Result<DashboardImageSummary>
-      ).results.map((image) => ({
-        ...image,
-        page_url: stripTrailingSlashes(image.page_url),
-      })),
+      websites: (websites as D1Result<DashboardWebsite>).results,
+      latest_screenshots: (latestImages as D1Result<DashboardImageSummary>)
+        .results,
       budget: dashboardBudget(
         (budget as D1Result<{ scope: string; count: number }>).results,
       ),

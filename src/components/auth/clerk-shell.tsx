@@ -1,8 +1,4 @@
-import {
-  authenticatedHomePath,
-  signInPath,
-  signUpPath,
-} from "@/lib/clerk-auth";
+import { signInPath, signUpPath } from "@/lib/clerk-auth";
 import { clerkFrontendApiOrigin } from "@/lib/clerk-frontend-api";
 import { clerkJSUrl, clerkUIUrl, LazyClerkUI } from "@/lib/clerk-ui";
 import { publicEnv } from "@/lib/env";
@@ -51,8 +47,6 @@ export default function ClerkShell({
       publishableKey={publicEnv.clerkPublishableKey}
       signInUrl={signInPath}
       signUpUrl={signUpPath}
-      signInFallbackRedirectUrl={authenticatedHomePath}
-      signUpFallbackRedirectUrl={authenticatedHomePath}
       ui={clerkUI}
     >
       <InvalidateOnAuthChange />

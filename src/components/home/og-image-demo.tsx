@@ -1,20 +1,11 @@
+import { LoadingSpinner } from "@/components/spinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { DemoPreview, DemoResponse } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useState, type FormEvent } from "react";
-import { Globe, LoaderCircle } from "vadivam-react";
-
-interface DemoData {
-  normalizedUrl: string;
-  title: string;
-  description: string;
-  image: string;
-  imageUrl: string | null;
-  error?: string;
-  /** Set when the live screenshot was skipped and an example is shown. */
-  notice?: string;
-}
+import { Globe } from "vadivam-react";
 
 type Preview = { title: string; description: string; url: string };
 
@@ -57,10 +48,10 @@ function PreviewCard({
       <div className="bg-card overflow-hidden rounded-xl border shadow-xs">
         <div className="relative aspect-[1.91/1] w-full border-b">
           {isLoading ? (
-            <Skeleton className="size-full rounded-none" />
+            <Skeleton className="size-full rounded-none!" />
           ) : (
             <>
-              <Skeleton className="absolute inset-0 size-full rounded-none" />
+              <Skeleton className="absolute inset-0 size-full rounded-none!" />
               <img
                 src={image.src}
                 srcSet={image.srcSet}
@@ -114,12 +105,12 @@ const defaultPreview: Preview = {
   url: "praveenjuge.com",
 };
 
-const fallbackOriginalImage: PreviewImage = {
+const exampleOriginalImage: PreviewImage = {
   src: "/images/original-example-og-864w-2b3240f3.webp",
   srcSet:
     "/images/original-example-og-432w-6e96ba9e.webp 432w, /images/original-example-og-864w-2b3240f3.webp 864w",
 };
-const fallbackMosaicImage: PreviewImage = {
+const exampleMosaicImage: PreviewImage = {
   src: "/images/mosaic-example-og-864w-a55bc7b7.webp",
   srcSet:
     "/images/mosaic-example-og-432w-68c1e9d2.webp 432w, /images/mosaic-example-og-864w-a55bc7b7.webp 864w",
@@ -127,7 +118,7 @@ const fallbackMosaicImage: PreviewImage = {
 
 export default function OGImageDemo() {
   const [inputUrl, setInputUrl] = useState("");
-  const [demoData, setDemoData] = useState<DemoData | null>(null);
+  const [demoData, setDemoData] = useState<DemoPreview | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -141,22 +132,13 @@ export default function OGImageDemo() {
     setIsLoading(true);
     setError("");
     try {
-      const response = await fetch(
-        `/use?url=${encodeURIComponent(inputUrl)}&mode=demo`,
-      );
-      const data: DemoData = await response.json();
-      setDemoData(data);
-      if (data.error) {
-        setError(data.error);
-      } else if (!data.imageUrl) {
-        setError("Failed to generate OG Image. Using fallback image.");
-      }
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to load data. Please check if the URL is correct and try again!",
-      );
+      const params = new URLSearchParams({ url: inputUrl, mode: "demo" });
+      const response = await fetch(`/use?${params}`);
+      const data = (await response.json()) as DemoResponse;
+      setDemoData("normalizedUrl" in data ? data : null);
+      if (data.error) setError(data.error);
+    } catch {
+      setError("Couldn't load a preview. Check the URL and try again.");
     } finally {
       setIsLoading(false);
     }
@@ -167,12 +149,12 @@ export default function OGImageDemo() {
     description: demoData?.description ?? defaultPreview.description,
     url: demoData?.normalizedUrl ?? defaultPreview.url,
   };
-  const originalUrl = demoData?.image;
-  const originalImage = originalUrl
-    ? { src: originalUrl }
-    : fallbackOriginalImage;
-  const mosaicUrl = !demoData?.error && demoData?.imageUrl;
-  const mosaicImage = mosaicUrl ? { src: mosaicUrl } : fallbackMosaicImage;
+  const originalImage = demoData?.image
+    ? { src: demoData.image }
+    : exampleOriginalImage;
+  const mosaicImage = demoData?.imageUrl
+    ? { src: demoData.imageUrl }
+    : exampleMosaicImage;
 
   return (
     <div className="bg-surface mx-auto w-full max-w-5xl rounded-3xl border p-3 shadow-sm md:p-5">
@@ -197,9 +179,7 @@ export default function OGImageDemo() {
           />
         </div>
         <Button type="submit" disabled={isLoading} size="lg" className="h-9!">
-          {isLoading ? (
-            <LoaderCircle className="animate-spin" aria-hidden="true" />
-          ) : null}
+          {isLoading ? <LoadingSpinner /> : null}
           Generate preview
         </Button>
       </form>

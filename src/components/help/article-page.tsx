@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/page-header";
+import { Prose } from "@/components/prose";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ChevronRight } from "vadivam-react";
@@ -27,21 +29,12 @@ export function ArticlePage({
         <ChevronRight className="size-3.5" aria-hidden="true" />
         <span>{eyebrow}</span>
       </nav>
-      <header className="mt-6 flex flex-col gap-3 border-b pb-8">
-        <h1 className="text-3xl font-semibold tracking-tight text-balance md:text-4xl">
-          {title}
-        </h1>
-        {description ? (
-          <p className="text-muted-foreground text-base text-balance md:text-lg">
-            {description}
-          </p>
-        ) : null}
-      </header>
-      {/* Build-time HTML from the repo's own Markdown (content-plugin.ts), never request input. nosemgrep */}
-      <div
-        className="prose prose-neutral dark:prose-invert prose-headings:font-semibold prose-headings:tracking-tight prose-h2:mt-10 prose-h2:text-xl prose-a:underline-offset-4 prose-code:before:content-none prose-code:after:content-none prose-pre:rounded-xl prose-pre:border mt-8 max-w-none [&_pre]:overflow-x-auto"
-        dangerouslySetInnerHTML={{ __html: html }}
+      <PageHeader
+        title={title}
+        description={description}
+        className="mt-6 border-b pb-8"
       />
+      <Prose html={html} className="mt-8" />
       {footer ? (
         <aside className="bg-surface text-muted-foreground mt-12 rounded-xl border p-4 text-sm">
           {footer}
