@@ -1,24 +1,17 @@
 /**
  * Vite plugin that turns `src/content` into the `virtual:mosaic-content`
  * module at build time. Markdown is parsed, highlighted and rendered here, in
- * Node, so neither the Worker nor the browser bundles unified or Shiki.
+ * Node, so neither the Worker nor the browser bundles marked or Shiki.
  *
  * Each collection is its own module (`virtual:mosaic-content/guideLinks`, …),
  * so a page that only needs guide links does not pull in every article's HTML.
  */
 
-import rehypeShiki from "@shikijs/rehype";
-import type { Element, Root } from "hast";
+import { Marked, type Tokens } from "marked";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import rehypeRaw from "rehype-raw";
-import rehypeStringify from "rehype-stringify";
-import remarkParse from "remark-parse";
-import remarkRehype from "remark-rehype";
-import { unified } from "unified";
-import { SKIP, visit } from "unist-util-visit";
+import { codeToHtml } from "shiki";
 import type { Plugin } from "vite";
-import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import type {
   Guide,
@@ -31,72 +24,79 @@ import { readImageSize } from "./image-size";
 
 const VIRTUAL_PREFIX = "virtual:mosaic-content/";
 
-/** External links open in a new tab; images load lazily and link to themselves. */
-function rehypeLinksAndImages() {
-  return (tree: Root) => {
-    visit(tree, "element", (node, index, parent) => {
-      if (
-        node.tagName === "a" &&
-        /^https?:/.test(String(node.properties.href))
-      ) {
-        node.properties.target = "_blank";
-        node.properties.rel = ["noopener", "noreferrer"];
-      }
+const escapeHtml = (value: string) =>
+  value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 
-      if (node.tagName === "img" && parent && index !== undefined) {
-        node.properties.loading = "lazy";
-        if (parent.type === "element" && parent.tagName === "a") return;
+const NEW_TAB = ' target="_blank" rel="noopener noreferrer"';
 
-        const link: Element = {
-          type: "element",
-          tagName: "a",
-          properties: {
-            href: node.properties.src,
-            target: "_blank",
-            rel: ["noopener", "noreferrer"],
-          },
-          children: [node],
-        };
-        parent.children[index] = link;
-        return SKIP;
-      }
-    });
-  };
+/** What `walkTokens` adds to tokens before they render. */
+type CodeToken = Tokens.Code & { highlighted?: string };
+type ImageToken = Tokens.Image & {
+  inLink?: boolean;
+  size?: { width: number; height: number } | null;
+};
+
+const publicDir = path.resolve("public");
+
+/** The size of an image in `public/`, or `null` for any other image. */
+async function publicImageSize(src: string) {
+  if (!/^\/(?!\/)/.test(src)) return null;
+  const file = path.join(publicDir, src);
+  if (!file.startsWith(publicDir + path.sep)) return null;
+  return readFile(file).then(readImageSize, () => null);
 }
 
 /**
- * Images from `public/` get their `width` and `height`, so the page doesn't
- * shift when they load. Others are left as they are.
+ * Plain CommonMark: no GFM, so bare URLs stay text. Code with a language is
+ * highlighted by Shiki. External links open in a new tab. Images load lazily,
+ * link to themselves unless already in a link, and get their `width` and
+ * `height` when they come from `public/`, so the page doesn't shift when they
+ * load.
  */
-function rehypeImageSizes() {
-  const publicDir = path.resolve("public");
-  return async (tree: Root) => {
-    const images: Element[] = [];
-    visit(tree, "element", (node) => {
-      const src = String(node.properties.src ?? "");
-      if (node.tagName === "img" && /^\/(?!\/)/.test(src)) images.push(node);
-    });
-    await Promise.all(
-      images.map(async (node) => {
-        const file = path.join(publicDir, String(node.properties.src));
-        if (!file.startsWith(publicDir + path.sep)) return;
-        const size = await readFile(file).then(readImageSize, () => null);
-        if (!size) return;
-        node.properties.width = size.width;
-        node.properties.height = size.height;
-      }),
-    );
-  };
-}
-
-const processor = unified()
-  .use(remarkParse)
-  .use(remarkRehype, { allowDangerousHtml: true })
-  .use(rehypeRaw)
-  .use(rehypeShiki, { theme: "github-dark", langs: [], lazy: true })
-  .use(rehypeLinksAndImages)
-  .use(rehypeImageSizes)
-  .use(rehypeStringify);
+const markdown = new Marked({
+  async: true,
+  gfm: false,
+  async walkTokens(token) {
+    if (token.type === "code" && token.lang) {
+      (token as CodeToken).highlighted = await codeToHtml(token.text, {
+        lang: token.lang,
+        theme: "github-dark",
+      });
+    } else if (token.type === "link") {
+      for (const child of token.tokens ?? []) {
+        if (child.type === "image") (child as ImageToken).inLink = true;
+      }
+    } else if (token.type === "image") {
+      (token as ImageToken).size = await publicImageSize(token.href);
+    }
+  },
+  renderer: {
+    code(token) {
+      return (token as CodeToken).highlighted ?? false;
+    },
+    link(token) {
+      if (!/^https?:/.test(token.href)) return false;
+      const title = token.title ? ` title="${escapeHtml(token.title)}"` : "";
+      const text = this.parser.parseInline(token.tokens);
+      return `<a href="${escapeHtml(token.href)}"${title}${NEW_TAB}>${text}</a>`;
+    },
+    image(token) {
+      const { href, text, title, inLink, size } = token as ImageToken;
+      const src = escapeHtml(href);
+      const img =
+        `<img src="${src}" alt="${escapeHtml(text)}"` +
+        (title ? ` title="${escapeHtml(title)}"` : "") +
+        ' loading="lazy"' +
+        (size ? ` width="${size.width}" height="${size.height}"` : "") +
+        ">";
+      return inLink ? img : `<a href="${src}"${NEW_TAB}>${img}</a>`;
+    },
+  },
+});
 
 /** Composes a Markdown document headed by the page title. */
 export function toMarkdownDocument(title: string, content: string): string {
@@ -112,17 +112,33 @@ export function toMarkdownDocument(title: string, content: string): string {
   return `# ${title}\n\n${body}\n`;
 }
 
-export async function renderMarkdown(markdown: string): Promise<string> {
-  return String(await processor.process(markdown));
+export async function renderMarkdown(source: string): Promise<string> {
+  return markdown.parse(source);
 }
 
+/** A frontmatter value: a quoted string, number, boolean, or bare string. */
+function frontmatterValue(raw: string): unknown {
+  if (raw.startsWith('"')) return JSON.parse(raw);
+  if (raw.startsWith("'")) return raw.slice(1, -1).replaceAll("''", "'");
+  if (raw === "true" || raw === "false") return raw === "true";
+  if (raw !== "" && !Number.isNaN(Number(raw))) return Number(raw);
+  return raw;
+}
+
+/** Reads the one-line `key: value` frontmatter that content files use. */
 export function parseFrontmatter(raw: string): {
   data: Record<string, unknown>;
   body: string;
 } {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
   if (!match) return { data: {}, body: raw };
-  return { data: parseYaml(match[1]) ?? {}, body: match[2] };
+  const data: Record<string, unknown> = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const field = line.match(/^([A-Za-z]\w*):\s*(.*?)\s*$/);
+    if (!field) throw new Error(`Unsupported frontmatter line: ${line}`);
+    data[field[1]] = frontmatterValue(field[2]);
+  }
+  return { data, body: match[2] };
 }
 
 const isoDate = z.coerce.date().transform((date) => date.toISOString());
