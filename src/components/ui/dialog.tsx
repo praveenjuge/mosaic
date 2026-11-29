@@ -146,7 +146,7 @@ function ModalDialog({
         if (!inside) setOpen(false);
       }}
       className={cn(
-        "bg-popover text-popover-foreground ring-foreground/10 animate-in fade-in-0 zoom-in-95 backdrop:animate-in backdrop:fade-in-0 m-auto grid-cols-[minmax(0,1fr)] gap-4 rounded-xl p-4 ring-1 duration-100 outline-none backdrop:bg-black/10 backdrop:duration-100 open:grid supports-backdrop-filter:backdrop:backdrop-blur-xs",
+        "bg-popover text-popover-foreground ring-foreground/10 m-auto grid-cols-[minmax(0,1fr)] gap-4 rounded-xl p-4 ring-1 transition-[opacity,scale] duration-100 outline-none backdrop:bg-black/10 backdrop:transition-opacity backdrop:duration-100 open:grid supports-backdrop-filter:backdrop:backdrop-blur-xs starting:backdrop:opacity-0 starting:open:scale-95 starting:open:opacity-0",
         className,
       )}
       {...props}

@@ -149,7 +149,7 @@ function DropdownMenuContent({
         }
       }}
       className={cn(
-        "bg-popover text-popover-foreground ring-foreground/10 open:animate-in open:fade-in-0 open:zoom-in-95 inset-auto m-0 max-h-[calc(100dvh-1rem)] min-w-32 overflow-x-hidden overflow-y-auto rounded-lg p-1 shadow-md ring-1 duration-100",
+        "bg-popover text-popover-foreground ring-foreground/10 inset-auto m-0 max-h-[calc(100dvh-1rem)] min-w-32 overflow-x-hidden overflow-y-auto rounded-lg p-1 shadow-md ring-1 transition-[opacity,scale] duration-100 starting:open:scale-95 starting:open:opacity-0",
         className,
       )}
       {...props}
