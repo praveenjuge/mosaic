@@ -86,7 +86,7 @@ export async function findImageKeyInRange(
  * How long a generation lock holds without being released: the backstop if
  * the Worker is stopped mid-screenshot.
  */
-export const GENERATION_LOCK_LEASE_MS = 60_000;
+const GENERATION_LOCK_LEASE_MS = 60_000;
 
 /**
  * A page's image, and whether a request still holds its generation lock.

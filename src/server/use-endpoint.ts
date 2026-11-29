@@ -14,7 +14,7 @@
  */
 
 import { recordGenerationEvent } from "@/server/analytics";
-import { getDb, type D1Queryable } from "@/server/db";
+import { getDb } from "@/server/db";
 import {
   fetchPageWithinBudget,
   generateImage,
@@ -26,7 +26,6 @@ import { requestClientKey } from "@/server/generation-usage";
 import {
   findGlobalImage,
   findGlobalImageOrLock,
-  GENERATION_LOCK_LEASE_MS,
   isHostnameAssociated,
 } from "@/server/image-store";
 import { extractMetadata } from "@/server/metadata";
@@ -172,29 +171,6 @@ async function waitForFirstImage(pageUrl: string): Promise<string | null> {
   return null;
 }
 
-/**
- * When this isolate started refreshing each stale page. The lock dedupes
- * across isolates; this skips its rate limit and D1 writes when a burst of
- * crawler hits lands on one isolate. An entry older than the lock's lease is
- * ignored, in case the runtime stopped the refresh before it cleaned up.
- */
-const refreshing = new Map<string, number>();
-
-function refreshAfterResponse(
-  db: D1Queryable,
-  target: Target,
-  client: string,
-): void {
-  const startedAt = refreshing.get(target.pageUrl);
-  if (startedAt && Date.now() - startedAt <= GENERATION_LOCK_LEASE_MS) return;
-  refreshing.set(target.pageUrl, Date.now());
-  waitUntil(
-    generateImage(db, target, client).finally(() =>
-      refreshing.delete(target.pageUrl),
-    ),
-  );
-}
-
 function unregistered(): Response {
   return json(
     { error: "Website must be added to Mosaic before generating OG images" },
@@ -243,7 +219,8 @@ async function handleProductionRequest(
       // Serve the stale image now and refresh it after the response, so
       // social crawlers never wait for a screenshot they would time out on.
       record("stale_hit");
-      refreshAfterResponse(db, target, requestClientKey(request));
+      // The generation lock dedupes concurrent refreshes of one page.
+      waitUntil(generateImage(db, target, requestClientKey(request)));
     }
     return redirect(targetImageUrl(target, image.key));
   }
