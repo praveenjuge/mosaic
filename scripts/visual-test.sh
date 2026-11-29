@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 
 # Keep in step with @playwright/test in package.json. CI's visual job reads
 # this line to start pulling the image early.
-image="mcr.microsoft.com/playwright:v1.64.1-noble"
+image="mcr.microsoft.com/playwright:v1.65.1-noble"
 
 # The container reuses the host's bun binary and node_modules (workerd,
 # esbuild), which only run there when the host is Linux too.

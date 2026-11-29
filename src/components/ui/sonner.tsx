@@ -7,7 +7,7 @@ import {
   InfoIcon,
   LoaderCircleIcon,
   OctagonXIcon,
-  TriangleAlertIcon,
+  TriangleExclamationPointIcon,
 } from "vadivam-react";
 
 const Toaster = ({ ...props }: ToasterProps) => {
@@ -21,7 +21,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
+        warning: <TriangleExclamationPointIcon className="size-4" />,
         error: <OctagonXIcon className="size-4" />,
         loading: <LoaderCircleIcon className="size-4 animate-spin" />,
       }}

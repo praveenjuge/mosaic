@@ -15,7 +15,7 @@ import { buildMetaTags, pageUrlFor, splitPageUrl } from "@/lib/meta-tags";
 import { imageEndpointUrl } from "@/lib/url";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, Copy, TriangleAlert } from "vadivam-react";
+import { Check, Copy, TriangleExclamationPoint } from "vadivam-react";
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -52,7 +52,7 @@ function CopyTextButton({ text, label }: { text: string; label: string }) {
       {state === "copied" ? (
         <Check className="text-brand" />
       ) : state === "failed" ? (
-        <TriangleAlert className="text-destructive" />
+        <TriangleExclamationPoint className="text-destructive" />
       ) : (
         <Copy />
       )}
