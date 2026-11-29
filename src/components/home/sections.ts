@@ -2,5 +2,4 @@
 export const landingSections = {
   features: "features",
   howItWorks: "how-it-works",
-  pricing: "pricing",
 } as const;

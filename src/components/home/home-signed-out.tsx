@@ -9,7 +9,6 @@ import { ArrowRight } from "vadivam-react";
 import FeaturesBenefits from "./features-benefits";
 import HowItWorks from "./how-it-works";
 import OGImageDemo from "./og-image-demo";
-import Pricing from "./pricing";
 import { SectionHeading } from "./section-heading";
 import { landingSections } from "./sections";
 
@@ -84,7 +83,6 @@ export default function HomeSignedOut() {
       </div>
       <FeaturesBenefits />
       <HowItWorks />
-      <Pricing />
       <FAQSection />
       <CTA />
     </div>

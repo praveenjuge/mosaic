@@ -10,7 +10,6 @@ const footerSections = [
     title: "Product",
     links: [
       { href: `/#${landingSections.features}`, label: "Features" },
-      { href: `/#${landingSections.pricing}`, label: "Pricing" },
       { href: "/help/use-the-mosaic-api", label: "API" },
     ],
   },

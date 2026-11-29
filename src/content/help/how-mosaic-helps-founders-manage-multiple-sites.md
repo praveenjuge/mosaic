@@ -14,7 +14,7 @@ share.
 
 This pays off most when you have many sites. Your dashboard lists all of them,
 with each site's OG image link, how many images it has, and when the last one
-was taken. Mosaic plans include unlimited websites, and images refresh on their
+was taken. Mosaic is free for unlimited websites, and images refresh on their
 own every 30 days.
 
 Your previews stay consistent across projects, and you get back to shipping. If

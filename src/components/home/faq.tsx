@@ -13,24 +13,14 @@ const FAQS: FAQ[] = [
       "An OG Image, or Open Graph Image, is a preview image that appears when you share a link to your website on social media. It helps your posts stand out with a visual summary of the page.",
   },
   {
-    question: "How does the Free plan work?",
+    question: "Is Mosaic free?",
     answer:
-      "The Free plan lets you save unlimited websites and use Mosaic's automatic shared OG image cache. There is no verification or signing setup.",
-  },
-  {
-    question: "What are the benefits of upgrading to Pro?",
-    answer:
-      "Pro plans add priority email support and advanced features. The shared OG image cache works the same across plans, so your metadata URLs stay simple.",
+      "Yes. Mosaic is free, with unlimited websites and the automatic shared OG image cache. Daily screenshot limits keep the shared service fair for everyone.",
   },
   {
     question: "What happens during heavy traffic?",
     answer:
       "Mosaic protects the service with daily generation budgets. If a budget is temporarily exhausted, it serves an existing cached image or a safe fallback instead of breaking your social preview.",
-  },
-  {
-    question: "Can I cancel my subscription anytime?",
-    answer:
-      "Yes, you can cancel your Pro subscription at any time. You'll continue to have access to Pro features until the end of your current billing period.",
   },
   {
     question: "How often are OG images refreshed?",

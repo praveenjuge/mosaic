@@ -42,13 +42,12 @@ How it works:
 - [Mintlify](https://mosaic.praveenjuge.com/help/guides/mintlify)
 - [Add Mosaic to Bear Blog](https://mosaic.praveenjuge.com/help/add-mosaic-to-bear-blog)
 
-## Account and billing
+## Account
 
-- [Home and pricing](https://mosaic.praveenjuge.com/): Free ($0), Pro ($19/month), and Pro Yearly ($199/year) plans.
+- [Home](https://mosaic.praveenjuge.com/): Mosaic is free, with daily screenshot limits.
 - [Create a New Account](https://mosaic.praveenjuge.com/help/create-a-new-account)
 - [Log In to Your Account](https://mosaic.praveenjuge.com/help/log-in-to-your-account)
 - [Change Your Account Password](https://mosaic.praveenjuge.com/help/change-your-account-password)
-- [Managing Your Subscription](https://mosaic.praveenjuge.com/help/managing-your-subscription)
 - [Accessing Technical Support](https://mosaic.praveenjuge.com/help/accessing-technical-support): Email [hello@praveenjuge.com](mailto:hello@praveenjuge.com).
 - [Legal information](https://mosaic.praveenjuge.com/legal): Privacy policy, terms of service, and refund policy.
 

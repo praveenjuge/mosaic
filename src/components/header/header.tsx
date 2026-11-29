@@ -23,22 +23,13 @@ function HeaderNav() {
           Dashboard
         </Link>
       ) : (
-        <>
-          <Link
-            to="/"
-            hash={landingSections.features}
-            className={cn(navLinkClass, "hidden sm:inline-flex")}
-          >
-            Features
-          </Link>
-          <Link
-            to="/"
-            hash={landingSections.pricing}
-            className={cn(navLinkClass, "hidden sm:inline-flex")}
-          >
-            Pricing
-          </Link>
-        </>
+        <Link
+          to="/"
+          hash={landingSections.features}
+          className={cn(navLinkClass, "hidden sm:inline-flex")}
+        >
+          Features
+        </Link>
       )}
       <Link
         to="/help"
