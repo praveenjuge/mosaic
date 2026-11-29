@@ -11,7 +11,7 @@ import {
   validateOutboundUrl,
 } from "@/lib/url";
 import { recordGenerationEvent } from "@/server/analytics";
-import { getDb, type D1Queryable } from "@/server/db";
+import type { D1Queryable } from "@/server/db";
 import { reserveGeneration, userClientKey } from "@/server/generation-usage";
 import { cacheGeneratedImage } from "@/server/image-serving";
 import {
@@ -241,7 +241,7 @@ export function siteSaved(
   );
   waitUntil(
     (async () => {
-      const db = getDb();
+      const db = env.DB;
       const image = await findGlobalImage(db, target.pageUrl);
       if (image && image.expiresAt > Date.now()) return;
       await generateImage(db, target, userClientKey(userId));
@@ -260,7 +260,7 @@ export async function regenerateSite(
   userId: string,
   requestUrl: string,
 ): Promise<number | null> {
-  const pageUrls = await expireSiteImages(getDb(), siteId, userId);
+  const pageUrls = await expireSiteImages(env.DB, siteId, userId);
   if (!pageUrls) return null;
   if (pageUrls.length === 0) return 0;
 
@@ -286,7 +286,7 @@ export async function regeneratePage(
   const target = resolveTarget(pageUrl, requestUrl);
   if ("error" in target) throw new Error(target.error);
 
-  const db = getDb();
+  const db = env.DB;
   if (!(await expirePageImage(db, target, userId))) {
     throw new Error("Image not found.");
   }

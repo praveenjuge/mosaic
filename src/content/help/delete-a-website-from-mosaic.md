@@ -14,4 +14,4 @@ This removes the site from your account only. Cached images aren't deleted.
 If no other account has that hostname saved, its `/use?url=` links return a 404
 error. Remove them from your `og:image` tags first.
 
-To change the hostname instead, choose **Edit** in the same menu.
+To change the hostname, add the new one and then delete the old one.

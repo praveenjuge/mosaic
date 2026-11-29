@@ -14,7 +14,6 @@
  */
 
 import { recordGenerationEvent } from "@/server/analytics";
-import { getDb } from "@/server/db";
 import {
   fetchPageWithinBudget,
   generateImage,
@@ -99,7 +98,7 @@ async function handleDemoRequest(
 
   // One fetch validates the redirect chain for the screenshot and supplies
   // the HTML for the metadata.
-  const fetched = await fetchPageWithinBudget(getDb(), "demo", client, target);
+  const fetched = await fetchPageWithinBudget(env.DB, "demo", client, target);
   if (!fetched) {
     return json(
       {
@@ -160,7 +159,7 @@ const LOCKED_POLL_MS = 1_000;
  */
 async function waitForFirstImage(pageUrl: string): Promise<string | null> {
   // The primary: replicas may not have the new row yet.
-  const db = getDb();
+  const db = env.DB;
   const deadline = Date.now() + LOCKED_WAIT_MS;
   while (Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, LOCKED_POLL_MS));
@@ -199,7 +198,7 @@ async function handleProductionRequest(
   // A session lets these lookups hit the nearest D1 read replica. Later
   // writes go to the primary, and the session keeps them sequentially
   // consistent.
-  const db = getDb().withSession("first-unconstrained");
+  const db = env.DB.withSession("first-unconstrained");
   const [isAssociated, image] = await Promise.all([
     isHostnameAssociated(db, hostname),
     findGlobalImage(db, pageUrl),

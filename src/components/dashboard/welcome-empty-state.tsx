@@ -10,11 +10,11 @@ const steps = [
 
 export default function WelcomeEmptyState() {
   const [isSubmitting, startSubmitting] = useTransition();
-  const { saveWebsite } = useWebsiteActions();
+  const { addWebsite } = useWebsiteActions();
 
   const handleSubmit = (url: string) => {
     startSubmitting(async () => {
-      await saveWebsite({ url });
+      await addWebsite(url);
     });
   };
 

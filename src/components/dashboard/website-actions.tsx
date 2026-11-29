@@ -10,22 +10,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useState, useTransition } from "react";
-import { Ellipsis, Pencil, RefreshCcw, Trash } from "vadivam-react";
+import { Ellipsis, RefreshCcw, Trash } from "vadivam-react";
 import { useWebsiteActions } from "./use-website-actions";
-import { WebsiteUrlForm } from "./website-url-form";
 
 interface WebsiteActionsProps {
   websiteId: number;
@@ -38,19 +30,11 @@ export function WebsiteActions({
   currentUrl,
   imageCount,
 }: WebsiteActionsProps) {
-  const [editOpen, setEditOpen] = useState(false);
   const [regenerateOpen, setRegenerateOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [isSaving, startSaving] = useTransition();
   const [isRegenerating, startRegenerating] = useTransition();
   const [isDeleting, startDeleting] = useTransition();
-  const { regenerateWebsite, removeWebsite, saveWebsite } = useWebsiteActions();
-
-  const handleEditSubmit = (url: string) => {
-    startSaving(async () => {
-      if (await saveWebsite({ siteId: websiteId, url })) setEditOpen(false);
-    });
-  };
+  const { regenerateWebsite, removeWebsite } = useWebsiteActions();
 
   const handleRegenerateAction = () => {
     startRegenerating(async () => {
@@ -75,14 +59,6 @@ export function WebsiteActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent className="min-w-48!">
           <DropdownMenuItem
-            onClick={() => {
-              setEditOpen(true);
-            }}
-          >
-            <Pencil className="stroke-2" />
-            Edit
-          </DropdownMenuItem>
-          <DropdownMenuItem
             disabled={imageCount === 0}
             onClick={() => {
               setRegenerateOpen(true);
@@ -102,23 +78,6 @@ export function WebsiteActions({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit Website</DialogTitle>
-            <DialogDescription>
-              Enter the new URL for the website.
-            </DialogDescription>
-          </DialogHeader>
-          <WebsiteUrlForm
-            defaultValue={currentUrl}
-            isSubmitting={isSaving}
-            onSubmit={handleEditSubmit}
-            submitLabel="Save"
-          />
-        </DialogContent>
-      </Dialog>
 
       <AlertDialog open={regenerateOpen} onOpenChange={setRegenerateOpen}>
         <AlertDialogContent>

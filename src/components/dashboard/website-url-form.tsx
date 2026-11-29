@@ -5,14 +5,12 @@ import { Label } from "@/components/ui/label";
 import type { FormEvent } from "react";
 
 type WebsiteUrlFormProps = {
-  defaultValue?: string;
   isSubmitting: boolean;
   onSubmit: (url: string) => void;
   submitLabel: string;
 };
 
 export function WebsiteUrlForm({
-  defaultValue,
   isSubmitting,
   onSubmit,
   submitLabel,
@@ -32,7 +30,6 @@ export function WebsiteUrlForm({
           name="website"
           type="text"
           placeholder="example.com or https://example.com"
-          defaultValue={defaultValue}
           required
           disabled={isSubmitting}
         />

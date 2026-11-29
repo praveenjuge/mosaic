@@ -41,7 +41,7 @@ test("signed-in users can add, edit, and delete a website", async ({
     await dialog.getByRole("button", { name: "Add", exact: true }).click();
   }
 
-  let row = page.getByRole("row").filter({ hasText: hostname });
+  const row = page.getByRole("row").filter({ hasText: hostname });
   await expect(row).toBeVisible();
 
   // Adding the same hostname again is refused.
@@ -65,16 +65,6 @@ test("signed-in users can add, edit, and delete a website", async ({
   ).toBeVisible();
   await expect(codeDialog.getByText("twitter:image")).toBeVisible();
   await page.keyboard.press("Escape");
-
-  // Editing renames the row.
-  const renamed = `renamed-${hostname}`;
-  await row.getByRole("button", { name: "Actions" }).click();
-  await page.getByRole("menuitem", { name: "Edit" }).click();
-  const editDialog = page.getByRole("dialog");
-  await editDialog.getByLabel("Website").fill(renamed);
-  await editDialog.getByRole("button", { name: /Save|Update/ }).click();
-  row = page.getByRole("row").filter({ hasText: renamed });
-  await expect(row).toBeVisible();
 
   // The made-up hostname has no images, so there is nothing to regenerate.
   await row.getByRole("button", { name: "Actions" }).click();

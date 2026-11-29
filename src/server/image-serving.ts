@@ -10,7 +10,6 @@
 
 import { publicImageUrl } from "@/lib/url";
 import { cacheAfterResponse } from "@/server/cache";
-import { getDb } from "@/server/db";
 import {
   findImageKeyInRange,
   imageKeyRange,
@@ -87,7 +86,7 @@ export async function serveImage(request: Request): Promise<Response> {
     const currentKey = await findImageKeyInRange(
       // The primary: a lagging replica could still name the key that was
       // just deleted, and misses are rare.
-      getDb().withSession("first-primary"),
+      env.DB.withSession("first-primary"),
       imageKeyRange(pageHash),
     );
     if (currentKey && currentKey !== key) {

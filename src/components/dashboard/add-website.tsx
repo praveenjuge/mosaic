@@ -15,11 +15,11 @@ import { WebsiteUrlForm } from "./website-url-form";
 export default function AddWebsite() {
   const [open, setOpen] = useState(false);
   const [isSaving, startSaving] = useTransition();
-  const { saveWebsite } = useWebsiteActions();
+  const { addWebsite } = useWebsiteActions();
 
   const handleSubmit = (url: string) => {
     startSaving(async () => {
-      if (await saveWebsite({ url })) setOpen(false);
+      if (await addWebsite(url)) setOpen(false);
     });
   };
 

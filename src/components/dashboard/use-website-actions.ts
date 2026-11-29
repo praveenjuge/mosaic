@@ -2,13 +2,10 @@ import { toast } from "@/lib/toast";
 import {
   addSite,
   deleteSite,
-  editSite,
   regeneratePageImage,
   regenerateSiteImages,
 } from "@/server/sites";
 import { useRouter } from "@tanstack/react-router";
-
-type SaveWebsiteArgs = { siteId?: number; url: string };
 
 /** What an action tells the user once the server has answered. */
 type Outcome = { kind: "success" | "error" | "info"; message: string };
@@ -60,17 +57,10 @@ export function useWebsiteActions() {
   }
 
   return {
-    saveWebsite: ({ siteId, url }: SaveWebsiteArgs) =>
+    addWebsite: (url: string) =>
       run(async () => {
         const url_base = url.trim();
         if (!url_base) throw new Error("Please enter a valid website URL.");
-        if (siteId) {
-          await editSite({ data: { siteId, url_base } });
-          return {
-            kind: "success",
-            message: "Website updated and ready to use.",
-          };
-        }
         await addSite({ data: { url_base } });
         return { kind: "success", message: "Website added and ready to use." };
       }),

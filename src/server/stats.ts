@@ -2,7 +2,6 @@ import type { DashboardAnalytics } from "@/lib/site-analytics";
 import type { DashboardImageSummary, DashboardStats } from "@/lib/types";
 import { stripTrailingSlashes } from "@/lib/url";
 import { querySiteAnalytics } from "@/server/analytics";
-import { getDb } from "@/server/db";
 import {
   dashboardBudget,
   dashboardBudgetStatement,
@@ -10,6 +9,7 @@ import {
 import { latestSiteImages } from "@/server/image-store";
 import { authMiddleware } from "@/server/middleware";
 import { createServerFn } from "@tanstack/react-start";
+import { env } from "cloudflare:workers";
 
 type WebsiteRow = DashboardStats["websites"][number];
 
@@ -18,7 +18,7 @@ export const getDashboardStats = createServerFn()
   .handler(async ({ context }): Promise<DashboardStats> => {
     // Dashboard stats are read-only and tolerate slightly stale data, so a
     // session can hit the nearest read replica.
-    const session = getDb().withSession();
+    const session = env.DB.withSession();
 
     // Expired images stay in the counts: their R2 objects are kept as the
     // stale fallback until a regeneration replaces the same page record.
@@ -74,8 +74,7 @@ export const getDashboardAnalytics = createServerFn()
   .middleware([authMiddleware])
   .handler(async ({ context }): Promise<DashboardAnalytics> => {
     try {
-      const { results } = await getDb()
-        .withSession()
+      const { results } = await env.DB.withSession()
         .prepare("SELECT url_base FROM sites WHERE user_id = ?")
         .bind(context.userId)
         .all<{ url_base: string }>();

@@ -1,5 +1,4 @@
 import type { Site } from "@/lib/types";
-import { getDb } from "@/server/db";
 import {
   regeneratePage,
   regenerateSite,
@@ -10,6 +9,7 @@ import {
 import { authMiddleware } from "@/server/middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
+import { env } from "cloudflare:workers";
 import { z } from "zod";
 
 const siteId = z.number().int().positive();
@@ -28,12 +28,11 @@ export const addSite = createServerFn({ method: "POST" })
   .validator(z.object({ url_base: urlInput }))
   .handler(async ({ context, data }): Promise<Site> => {
     // The unique (user_id, url_base) index turns a duplicate into no row.
-    const site = await getDb()
-      .prepare(
-        `INSERT INTO sites (user_id, url_base) VALUES (?, ?)
+    const site = await env.DB.prepare(
+      `INSERT INTO sites (user_id, url_base) VALUES (?, ?)
          ON CONFLICT DO NOTHING
          RETURNING *`,
-      )
+    )
       .bind(context.userId, publicHostname(data.url_base))
       .first<Site>();
     if (!site) throw new Error(DUPLICATE_SITE);
@@ -41,41 +40,13 @@ export const addSite = createServerFn({ method: "POST" })
     return site;
   });
 
-export const editSite = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(z.object({ siteId, url_base: urlInput }))
-  .handler(async ({ context, data }): Promise<Site> => {
-    const db = getDb();
-    const site = await db
-      .prepare(
-        `UPDATE OR IGNORE sites SET url_base = ?
-         WHERE id = ? AND user_id = ?
-         RETURNING *`,
-      )
-      .bind(publicHostname(data.url_base), data.siteId, context.userId)
-      .first<Site>();
-    if (site) {
-      siteSaved(site.url_base, getRequest().url, context.userId);
-      return site;
-    }
-
-    // No row: either the site isn't this user's, or the new hostname is
-    // already in their list (the unique index ignored the update).
-    const owned = await db
-      .prepare("SELECT 1 FROM sites WHERE id = ? AND user_id = ?")
-      .bind(data.siteId, context.userId)
-      .first();
-    throw new Error(
-      owned ? DUPLICATE_SITE : "Website not found or access denied.",
-    );
-  });
-
 export const deleteSite = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ siteId }))
   .handler(async ({ context, data }): Promise<void> => {
-    const result = await getDb()
-      .prepare("DELETE FROM sites WHERE id = ? AND user_id = ?")
+    const result = await env.DB.prepare(
+      "DELETE FROM sites WHERE id = ? AND user_id = ?",
+    )
       .bind(data.siteId, context.userId)
       .run();
     if (result.meta.changes === 0) throw new Error("Website not found.");

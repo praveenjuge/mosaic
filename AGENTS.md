@@ -99,7 +99,7 @@ e2e/                 # Playwright end-to-end tests
 - Handle errors gracefully with try/catch blocks
 - Use Clerk `auth()` in server functions to enforce data access
 - For DB schema changes, add a Wrangler D1 migration and apply it locally
-- Use `getDb()` from `src/server/db.ts` for D1 access in server functions
+- Use `env.DB` from `cloudflare:workers` for D1 access in server functions
 - Type D1 helper parameters as `D1Queryable` so they accept a Sessions API session. Use `withSession("first-unconstrained")` on read-heavy public paths so reads can hit read replicas
 - Use `import { env } from "cloudflare:workers"` for R2 and other bindings
 - Use shadcn/ui components consistently. Their overlays are native: `dialog.tsx` and `alert-dialog.tsx` wrap `<dialog>`, `dropdown-menu.tsx` the popover API, and `slot.tsx` replaces Radix's `Slot`. Don't add `radix-ui` back for a primitive the browser has
