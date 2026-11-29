@@ -50,3 +50,6 @@ yarn-error.log*
 
 # Claude Code worktrees (separate checkouts)
 /.claude/worktrees/
+
+# Amp orb portals (written by `amp orb services ensure`)
+/.amp/portals/

@@ -1,0 +1,12 @@
+services:
+  web:
+    title: Mosaic dev server
+    # Remote bindings need Cloudflare Access credentials on this account, so
+    # keep dev on local Chrome unless they or MOSAIC_REMOTE_BINDINGS are set
+    # (same rule as scripts/claude-session-start.sh).
+    command: >-
+      if [ -z "${MOSAIC_REMOTE_BINDINGS:-}" ] && [ -z "${CLOUDFLARE_ACCESS_CLIENT_ID:-}" ];
+      then export MOSAIC_REMOTE_BINDINGS=0; fi;
+      exec bun run dev
+    port: 3000
+    portal: true

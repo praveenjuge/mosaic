@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb so `bun run dev`, builds, and tests work without
+# Cloudflare or Clerk credentials (see AGENTS.md and
+# scripts/claude-session-start.sh, which does the same for Claude Code).
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+step() {
+  echo "==> $1"
+  SECONDS=0
+}
+done_step() { echo "    (${SECONDS}s)"; }
+
+step "bun install"
+bun install --frozen-lockfile
+done_step
+
+step "placeholder .env.local"
+bash scripts/write-placeholder-env.sh
+done_step
+
+step "local D1 migrations and seed"
+bun run db:migrate:local
+bun run db:seed:local
+done_step
+
+# Without remote bindings, dev screenshots run in a Chrome that Miniflare
+# downloads on the first /use request. Its own download stalls in orbs, so
+# install the exact version it expects where it looks for it.
+step "Miniflare Chrome"
+chrome_version=$(sed -n 's/^var BROWSER_VERSION = "\(.*\)";$/\1/p' \
+  node_modules/miniflare/dist/src/index.js)
+chrome_dir="$HOME/.cache/.wrangler/chrome/linux-$chrome_version"
+if [ -x "$chrome_dir/chrome-linux64/chrome" ]; then
+  echo "    Chrome $chrome_version already installed"
+else
+  rm -rf "$chrome_dir"
+  mkdir -p "$chrome_dir"
+  zip="$(mktemp --suffix=.zip)"
+  curl -fsSL -o "$zip" \
+    "https://storage.googleapis.com/chrome-for-testing-public/$chrome_version/linux64/chrome-linux64.zip"
+  unzip -q "$zip" -d "$chrome_dir"
+  rm -f "$zip"
+fi
+done_step
+
+step "Playwright Chromium (e2e)"
+bunx playwright install chromium
+done_step
