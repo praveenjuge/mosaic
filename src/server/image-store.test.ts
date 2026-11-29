@@ -4,9 +4,8 @@ import type { Database } from "bun:sqlite";
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
   buildImageKey,
-  deleteSiteImages,
-  deleteStoredImages,
   expirePageImage,
+  expireSiteImages,
   imageKeyRange,
   latestSiteImages,
   parseImageKey,
@@ -51,41 +50,6 @@ function imageHostnames(): string[] {
     .all()
     .map(({ hostname }) => hostname);
 }
-
-describe("deleteSiteImages", () => {
-  test("deletes every image of the user's website and nothing else", async () => {
-    const siteId = addSite("user_a", "example.com");
-    addSite("user_a", "other.com");
-    addImage("example.com", "/");
-    addImage("example.com", "/pricing");
-    addImage("other.com", "/");
-
-    const deleted = await deleteSiteImages(db, siteId, "user_a");
-
-    expect(deleted?.map(({ page_url }) => page_url).sort()).toEqual([
-      "https://example.com/",
-      "https://example.com/pricing",
-    ]);
-    expect(deleted?.map(({ key }) => key).sort()).toEqual([
-      "global/example.com/",
-      "global/example.com/pricing",
-    ]);
-    expect(imageHostnames()).toEqual(["other.com"]);
-  });
-
-  test("refuses another user's website", async () => {
-    const siteId = addSite("user_a", "example.com");
-    addImage("example.com", "/");
-
-    expect(await deleteSiteImages(db, siteId, "user_b")).toBeNull();
-    expect(imageHostnames()).toEqual(["example.com"]);
-  });
-
-  test("returns no images for a website without any", async () => {
-    const siteId = addSite("user_a", "example.com");
-    expect(await deleteSiteImages(db, siteId, "user_a")).toEqual([]);
-  });
-});
 
 function expiresAt(pageUrl: string): number | undefined {
   return sqlite
@@ -156,33 +120,43 @@ describe("expirePageImage", () => {
   });
 });
 
-describe("deleteStoredImages", () => {
-  test("deletes keys in batches of at most 1000", async () => {
-    const calls: string[][] = [];
-    const bucket = {
-      delete: async (keys: string[]) => {
-        calls.push(keys);
-      },
-    } as unknown as R2Bucket;
-    const keys = Array.from({ length: 2001 }, (_, index) => `key-${index}`);
+describe("expireSiteImages", () => {
+  const fresh = 9999999999999;
 
-    await deleteStoredImages(bucket, keys);
+  test("expires every image of the user's website and nothing else", async () => {
+    const siteId = addSite("user_a", "example.com");
+    addSite("user_a", "other.com");
+    addImage("example.com", "/", fresh);
+    addImage("example.com", "/pricing", fresh);
+    addImage("other.com", "/", fresh);
 
-    expect(calls.map((batch) => batch.length)).toEqual([1000, 1000, 1]);
-    expect(calls.flat()).toEqual(keys);
+    const expired = await expireSiteImages(db, siteId, "user_a");
+
+    expect(expired?.sort()).toEqual([
+      "https://example.com/",
+      "https://example.com/pricing",
+    ]);
+    expect(expiresAt("https://example.com/")).toBe(0);
+    expect(expiresAt("https://example.com/pricing")).toBe(0);
+    expect(expiresAt("https://other.com/")).toBe(fresh);
+    expect(imageHostnames()).toEqual([
+      "example.com",
+      "example.com",
+      "other.com",
+    ]);
   });
 
-  test("makes no call without keys", async () => {
-    let called = false;
-    const bucket = {
-      delete: async () => {
-        called = true;
-      },
-    } as unknown as R2Bucket;
+  test("refuses another user's website", async () => {
+    const siteId = addSite("user_a", "example.com");
+    addImage("example.com", "/", fresh);
 
-    await deleteStoredImages(bucket, []);
+    expect(await expireSiteImages(db, siteId, "user_b")).toBeNull();
+    expect(expiresAt("https://example.com/")).toBe(fresh);
+  });
 
-    expect(called).toBe(false);
+  test("returns no pages for a website without images", async () => {
+    const siteId = addSite("user_a", "example.com");
+    expect(await expireSiteImages(db, siteId, "user_a")).toEqual([]);
   });
 });
 

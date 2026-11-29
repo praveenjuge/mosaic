@@ -220,31 +220,33 @@ export async function recordGlobalImageAndRelease(
 }
 
 /**
- * Delete every image row of one of the user's websites. Returns the deleted
- * images, or `null` when the site isn't the user's. The images are shared by
- * everyone who saved the hostname, so this resets them for all of them.
+ * Mark every image of one of the user's websites expired, so each page is
+ * screenshotted again on its next `/use` request while its old image keeps
+ * serving. Returns the expired pages, or `null` when the site isn't the
+ * user's. The images are shared by everyone who saved the hostname, so this
+ * refreshes them for all of them.
  */
-export async function deleteSiteImages(
+export async function expireSiteImages(
   db: D1Queryable,
   siteId: number,
   userId: string,
-): Promise<{ key: string; page_url: string }[] | null> {
-  const [site, deleted] = await db.batch<{ key: string; page_url: string }>([
+): Promise<string[] | null> {
+  const [site, expired] = await db.batch<{ page_url: string }>([
     db
       .prepare("SELECT 1 AS found FROM sites WHERE id = ? AND user_id = ?")
       .bind(siteId, userId),
     db
       .prepare(
-        `DELETE FROM global_images
+        `UPDATE global_images SET expires_at = 0
          WHERE hostname = (
            SELECT url_base FROM sites WHERE id = ? AND user_id = ?
          )
-         RETURNING key, page_url`,
+         RETURNING page_url`,
       )
       .bind(siteId, userId),
   ]);
   if (site.results.length === 0) return null;
-  return deleted.results;
+  return expired.results.map(({ page_url }) => page_url);
 }
 
 /**
@@ -293,18 +295,4 @@ export async function expirePageImage(
     .bind(page.pageUrl, page.hostname, userId, page.hostname)
     .first();
   return Boolean(expired);
-}
-
-/** R2 deletes at most 1000 keys per call. */
-const R2_DELETE_BATCH = 1000;
-
-export async function deleteStoredImages(
-  bucket: R2Bucket,
-  keys: string[],
-): Promise<void> {
-  const batches: string[][] = [];
-  for (let start = 0; start < keys.length; start += R2_DELETE_BATCH) {
-    batches.push(keys.slice(start, start + R2_DELETE_BATCH));
-  }
-  await Promise.all(batches.map((batch) => bucket.delete(batch)));
 }

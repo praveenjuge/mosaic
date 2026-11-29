@@ -25,15 +25,15 @@ screenshots.
 ## Regenerate a website's images now
 
 After a redesign you don't have to wait 30 days. On the dashboard, open the
-website's **…** menu and choose **Regenerate images**. This deletes every
-image for that website. Each page gets a new screenshot the next time it's
-requested, so that first request is slower. Images are shared by everyone who
-saved the same hostname, so this resets them for all of them.
+website's **…** menu and choose **Regenerate images**. This marks every image
+for that website out of date. Each page gets a new screenshot the next time
+it's requested, and its current image keeps serving until the new one is
+saved. If a daily limit is reached or the capture fails, the old image stays
+and a later request tries again. Images are shared by everyone who saved the
+same hostname, so this refreshes them for all of them.
 
-Until a page has its new screenshot, there is no previous image to fall back
-on. If a daily limit is reached or the capture fails, that page shows the
-example image until a later request succeeds. Links straight to an old
-`/i/...` image stop working, so always point `og:image` at the `/use` URL.
+Links straight to an old `/i/...` image redirect to the newest one, but always
+point `og:image` at the `/use` URL.
 
 Social platforms cache previews too. Use their card debugger or re-scrape tool
 to make them fetch the current image.

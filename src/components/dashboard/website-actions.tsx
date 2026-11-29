@@ -127,12 +127,13 @@ export function WebsiteActions({
               Regenerate images for {currentUrl}?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              This deletes all {imageCount}{" "}
-              {imageCount === 1 ? "image" : "images"} for this website now. Each
-              page gets a new screenshot the next time it is requested, so that
-              first request is slower. To refresh a single page instead, use
-              Regenerate on its image. Images are shared, so this also resets
-              them for any other Mosaic user who saved this hostname.
+              This marks all {imageCount}{" "}
+              {imageCount === 1 ? "image" : "images"} for this website out of
+              date. Each page gets a new screenshot the next time it is
+              requested, and its current image keeps serving until then. To
+              refresh a single page right away, use Regenerate on its image.
+              Images are shared, so this also refreshes them for any other
+              Mosaic user who saved this hostname.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -17,9 +17,8 @@ import { cacheGeneratedImage } from "@/server/image-serving";
 import {
   acquireGenerationLock,
   buildImageKey,
-  deleteSiteImages,
-  deleteStoredImages,
   expirePageImage,
+  expireSiteImages,
   findGlobalImage,
   recordGlobalImageAndRelease,
   releaseGenerationLock,
@@ -251,35 +250,26 @@ export function siteSaved(
 }
 
 /**
- * Delete every image of one of the user's websites, so each page is
- * screenshotted again on its next `/use` request. Returns how many were
- * deleted, or `null` when the site isn't the user's.
- *
- * The rows go first, so `/i/*` answers 404 for these keys (except in colos
- * that cached the immutable image) until a `/use` request stores a new
- * screenshot, which the old key then redirects to. A failed R2 delete only
- * leaves orphaned objects.
+ * Mark every image of one of the user's websites expired, so each page is
+ * screenshotted again on its next `/use` request. Old images keep serving
+ * until then, and `generateImage()` deletes each one once it is replaced.
+ * Returns how many were expired, or `null` when the site isn't the user's.
  */
-export async function resetSiteImages(
+export async function regenerateSite(
   siteId: number,
   userId: string,
   requestUrl: string,
 ): Promise<number | null> {
-  const images = await deleteSiteImages(getDb(), siteId, userId);
-  if (!images) return null;
-  if (images.length === 0) return 0;
+  const pageUrls = await expireSiteImages(getDb(), siteId, userId);
+  if (!pageUrls) return null;
+  if (pageUrls.length === 0) return 0;
 
-  await deleteStoredImages(
-    env.OG_BUCKET,
-    images.map(({ key }) => key),
-  ).catch(logError("[SITES] Failed to delete regenerated images:"));
   waitUntil(
-    forgetPages(
-      new URL(requestUrl).origin,
-      images.map(({ page_url }) => page_url),
-    ).catch(logError("[SITES] Failed to clear cached /use answers:")),
+    forgetPages(new URL(requestUrl).origin, pageUrls).catch(
+      logError("[SITES] Failed to clear cached /use answers:"),
+    ),
   );
-  return images.length;
+  return pageUrls.length;
 }
 
 /**

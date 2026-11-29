@@ -2,7 +2,7 @@ import type { Site } from "@/lib/types";
 import { getDb } from "@/server/db";
 import {
   regeneratePage,
-  resetSiteImages,
+  regenerateSite,
   resolveTarget,
   siteSaved,
   type GenerationResult,
@@ -81,18 +81,18 @@ export const deleteSite = createServerFn({ method: "POST" })
     if (result.meta.changes === 0) throw new Error("Website not found.");
   });
 
-/** Delete every image of the website; see `resetSiteImages`. */
+/** Expire every image of the website; see `regenerateSite`. */
 export const regenerateSiteImages = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ siteId }))
-  .handler(async ({ context, data }): Promise<{ deleted: number }> => {
-    const deleted = await resetSiteImages(
+  .handler(async ({ context, data }): Promise<{ expired: number }> => {
+    const expired = await regenerateSite(
       data.siteId,
       context.userId,
       getRequest().url,
     );
-    if (deleted === null) throw new Error("Website not found.");
-    return { deleted };
+    if (expired === null) throw new Error("Website not found.");
+    return { expired };
   });
 
 /** Screenshot one page of the user's websites now; see `regeneratePage`. */

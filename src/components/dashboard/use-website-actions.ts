@@ -83,10 +83,10 @@ export function useWebsiteActions() {
 
     regenerateWebsite: (siteId: number) =>
       run(async () => {
-        const { deleted } = await regenerateSiteImages({ data: { siteId } });
+        const { expired } = await regenerateSiteImages({ data: { siteId } });
         return {
           kind: "success",
-          message: `Deleted ${deleted} ${deleted === 1 ? "image" : "images"}. Each page gets a new screenshot on its next visit.`,
+          message: `Marked ${expired} ${expired === 1 ? "image" : "images"} for refresh. Each page gets a new screenshot on its next visit.`,
         };
       }),
 

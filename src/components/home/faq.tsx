@@ -34,7 +34,7 @@ const FAQS: FAQ[] = [
   },
   {
     question: "How often are OG images refreshed?",
-    answer: `Images are cached by canonical page URL and refresh automatically after ${GLOBAL_IMAGE_TTL_DAYS} days. To update one sooner, choose Regenerate next to its image on the dashboard, or Regenerate images in a website's menu to reset every page.`,
+    answer: `Images are cached by canonical page URL and refresh automatically after ${GLOBAL_IMAGE_TTL_DAYS} days. To update one sooner, choose Regenerate next to its image on the dashboard, or Regenerate images in a website's menu to refresh every page.`,
   },
   {
     question: "What image format is used?",
