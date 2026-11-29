@@ -27,10 +27,11 @@ import { env } from "cloudflare:workers";
 
 /** Analytics Engine keeps the first 96 bytes of an index. */
 const INDEX_LENGTH = 96;
-/** Per query, which keeps it well under the SQL API's 10 KiB statement. */
+/**
+ * Most hostnames one dashboard counts, which keeps each query well under the
+ * SQL API's 10 KiB statement. Sites past it show no traffic.
+ */
 const MAX_HOSTNAMES = 100;
-/** Hostname batches (two queries each) queried at once. */
-const BATCH_CONCURRENCY = 5;
 
 interface GenerationEvent {
   outcome: GenerationOutcome;
@@ -80,58 +81,55 @@ type AnalyticsQueries = {
 };
 
 /**
- * The SQL the dashboard runs, one pair of statements per batch of
- * `MAX_HOSTNAMES` hostnames, so every saved website is counted. Hostnames
- * are positional parameters, never SQL text. `index1` holds a hostname cut
- * to 96 bytes, which a longer look-alike can share, so the full hostname in
- * `blob2` must match too. Analytics Engine applies sample weights to
- * `COUNT` itself.
+ * The SQL the dashboard runs, for at most `MAX_HOSTNAMES` hostnames.
+ * Hostnames are positional parameters, never SQL text. `index1` holds a
+ * hostname cut to 96 bytes, which a longer look-alike can share, so the full
+ * hostname in `blob2` must match too. Analytics Engine applies sample weights
+ * to `COUNT` itself.
  */
 export function analyticsQueries(
   dataset: string,
   hostnames: string[],
   since: number,
-): AnalyticsQueries[] | null {
+): AnalyticsQueries | null {
   const table = datasetIdentifier(dataset);
-  const unique = [...new Set(hostnames.filter(Boolean))];
+  const unique = [...new Set(hostnames.filter(Boolean))].slice(
+    0,
+    MAX_HOSTNAMES,
+  );
   if (!table || unique.length === 0) return null;
 
-  const batches: AnalyticsQueries[] = [];
-  for (let start = 0; start < unique.length; start += MAX_HOSTNAMES) {
-    const batch = unique.slice(start, start + MAX_HOSTNAMES);
-    // `$1` is the window start; hostnames follow.
-    const placeholders = (offset: number) =>
-      batch.map((_, index) => `$${offset + index + 2}`).join(", ");
-    const where = `timestamp >= $1
-      AND index1 IN (${placeholders(0)})
-      AND blob2 IN (${placeholders(batch.length)})`;
-    const params = [
-      new Date(since).toISOString(),
-      ...batch.map((hostname) => hostname.slice(0, INDEX_LENGTH)),
-      ...batch,
-    ];
+  // `$1` is the window start; hostnames follow.
+  const placeholders = (offset: number) =>
+    unique.map((_, index) => `$${offset + index + 2}`).join(", ");
+  const where = `timestamp >= $1
+    AND index1 IN (${placeholders(0)})
+    AND blob2 IN (${placeholders(unique.length)})`;
+  const params = [
+    new Date(since).toISOString(),
+    ...unique.map((hostname) => hostname.slice(0, INDEX_LENGTH)),
+    ...unique,
+  ];
 
-    batches.push({
-      breakdown: {
-        query: `SELECT toStartOfDay(timestamp) AS day, blob1 AS outcome,
-          blob2 AS hostname, COUNT(*) AS requests
-        FROM events.analyticsEngine.${table}
-        WHERE ${where}
-        GROUP BY day, outcome, hostname`,
-        params,
-      },
-      topPages: {
-        query: `SELECT blob3 AS page_url, COUNT(*) AS requests
-        FROM events.analyticsEngine.${table}
-        WHERE ${where} AND blob3 != '' AND blob1 != 'unregistered'
-        GROUP BY page_url
-        ORDER BY requests DESC
-        LIMIT ${TOP_PAGES_LIMIT}`,
-        params,
-      },
-    });
-  }
-  return batches;
+  return {
+    breakdown: {
+      query: `SELECT toStartOfDay(timestamp) AS day, blob1 AS outcome,
+        blob2 AS hostname, COUNT(*) AS requests
+      FROM events.analyticsEngine.${table}
+      WHERE ${where}
+      GROUP BY day, outcome, hostname`,
+      params,
+    },
+    topPages: {
+      query: `SELECT blob3 AS page_url, COUNT(*) AS requests
+      FROM events.analyticsEngine.${table}
+      WHERE ${where} AND blob3 != '' AND blob1 != 'unregistered'
+      GROUP BY page_url
+      ORDER BY requests DESC
+      LIMIT ${TOP_PAGES_LIMIT}`,
+      params,
+    },
+  };
 }
 
 /**
@@ -149,29 +147,14 @@ export async function querySiteAnalytics(
     console.error("[ANALYTICS] OG_ANALYTICS_DATASET is not a dataset name");
     return { available: false };
   }
-  const batches = analyticsQueries(env.OG_ANALYTICS_DATASET, hostnames, since);
-  if (!batches) return summarizeAnalytics([], []);
+  const queries = analyticsQueries(env.OG_ANALYTICS_DATASET, hostnames, since);
+  if (!queries) return summarizeAnalytics([], []);
   try {
-    // A few batches at a time stays inside the SQL API's concurrency limit.
-    const results = [];
-    for (let start = 0; start < batches.length; start += BATCH_CONCURRENCY) {
-      results.push(
-        ...(await Promise.all(
-          batches
-            .slice(start, start + BATCH_CONCURRENCY)
-            .map(({ breakdown, topPages }) =>
-              Promise.all([
-                env.ANALYTICS_SQL.query<AnalyticsRow>(breakdown),
-                env.ANALYTICS_SQL.query<TopPageRow>(topPages),
-              ]),
-            ),
-        )),
-      );
-    }
-    return summarizeAnalytics(
-      results.flatMap(([breakdown]) => breakdown.data),
-      results.flatMap(([, topPages]) => topPages.data),
-    );
+    const [breakdown, topPages] = await Promise.all([
+      env.ANALYTICS_SQL.query<AnalyticsRow>(queries.breakdown),
+      env.ANALYTICS_SQL.query<TopPageRow>(queries.topPages),
+    ]);
+    return summarizeAnalytics(breakdown.data, topPages.data);
   } catch (error) {
     console.error("[ANALYTICS] Failed to query site analytics:", error);
     return { available: false };
