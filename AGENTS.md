@@ -9,7 +9,7 @@ Mosaic is a SaaS platform that automatically generates Open Graph (OG) images fo
 - **Storage**: Cloudflare R2 for OG images, accessed via `env.OG_BUCKET` binding
 - **Screenshots**: Cloudflare Browser Run via the `env.BROWSER` binding (`quickAction`), Kitesurf engine
 - **Authentication**: Clerk (server-side JWT verification via `@clerk/tanstack-react-start/server`)
-- **Analytics**: Workers Analytics Engine via `env.OG_ANALYTICS`, read back for the dashboard through the Analytics SQL binding `env.ANALYTICS_SQL`; `src/server/analytics.ts` owns both sides. Dev never queries it: `src/server/local-analytics.ts` keeps the dev server's own events in memory instead
+- **Analytics**: Workers Analytics Engine via `env.OG_ANALYTICS`, read back for the dashboard through the Analytics SQL binding `env.ANALYTICS_SQL`; `src/server/analytics.ts` owns both sides. Dev never queries it, so the dashboard shows traffic as unavailable there
 - **Deployment Runtime**: Cloudflare Workers via Wrangler
 - Build command: `bun run build`
 - Development command: `bun run dev` (runs `vite dev` with Cloudflare plugin providing local D1/R2)

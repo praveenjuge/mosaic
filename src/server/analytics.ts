@@ -7,8 +7,8 @@
  * string (older events may have none, or still carry one), double1 =
  * durationMs, double2 = bytes.
  *
- * Local Analytics Engine accepts writes but has no SQL API, so dev keeps its
- * own events in memory (`src/server/local-analytics.ts`) and reads those.
+ * Local Analytics Engine accepts writes but has no SQL API, so the dashboard
+ * shows traffic as unavailable in dev.
  *
  * @see https://developers.cloudflare.com/analytics/analytics-engine/
  */
@@ -23,7 +23,6 @@ import {
   type GenerationOutcome,
   type TopPageRow,
 } from "@/lib/site-analytics";
-import { queryLocalEvents, recordLocalEvent } from "@/server/local-analytics";
 import { env } from "cloudflare:workers";
 
 /** Analytics Engine keeps the first 96 bytes of an index. */
@@ -58,9 +57,6 @@ export function recordGenerationEvent({
   // Query strings can hold tokens or personal data, and anyone who saves a
   // hostname sees its top pages.
   const page = pageUrlWithoutQuery(pageUrl);
-  if (import.meta.env.DEV) {
-    recordLocalEvent({ outcome, hostname, pageUrl: page });
-  }
   try {
     env.OG_ANALYTICS.writeDataPoint({
       indexes: [hostname.slice(0, INDEX_LENGTH)],
@@ -140,20 +136,14 @@ export function analyticsQueries(
 
 /**
  * Traffic for the given hostnames over the chart's days, or
- * `{ available: false }` when the SQL API fails.
+ * `{ available: false }` in dev and when the SQL API fails.
  */
 export async function querySiteAnalytics(
   hostnames: string[],
 ): Promise<DashboardAnalytics> {
+  // Local Analytics Engine has no SQL API.
+  if (import.meta.env.DEV) return { available: false };
   const since = analyticsWindowStart();
-  if (import.meta.env.DEV) {
-    const { rows, topPages } = queryLocalEvents(
-      hostnames,
-      since,
-      TOP_PAGES_LIMIT,
-    );
-    return summarizeAnalytics(rows, topPages);
-  }
 
   if (!datasetIdentifier(env.OG_ANALYTICS_DATASET)) {
     console.error("[ANALYTICS] OG_ANALYTICS_DATASET is not a dataset name");
