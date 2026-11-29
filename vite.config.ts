@@ -72,6 +72,10 @@ function vadivamLite(): Plugin {
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   validateSiteUrl(env.VITE_SITE_URL);
+  // Builds never need remote bindings, and a remote proxy that can't
+  // authenticate (for example, a workers.dev subdomain behind Cloudflare
+  // Access) would fail the whole `vite build`.
+  const remoteBindings = command === "serve" && shouldUseRemoteBindings();
 
   return {
     build: {
@@ -80,6 +84,10 @@ export default defineConfig(({ command, mode }) => {
     define: {
       // Keys the signed-out page cache (src/start.ts) to this build.
       __MOSAIC_BUILD_ID__: JSON.stringify(Date.now().toString(36)),
+      // Miniflare's local Browser Run rejects Kitesurf (src/server/screenshot.ts).
+      "import.meta.env.MOSAIC_LOCAL_BROWSER_RUN": JSON.stringify(
+        command === "serve" && !remoteBindings,
+      ),
     },
     envPrefix: ["VITE_"],
     plugins: [
@@ -88,10 +96,7 @@ export default defineConfig(({ command, mode }) => {
       mosaicContent(),
       cloudflare({
         viteEnvironment: { name: "ssr" },
-        // Builds never need remote bindings, and a remote proxy that can't
-        // authenticate (for example, a workers.dev subdomain behind Cloudflare
-        // Access) would fail the whole `vite build`.
-        remoteBindings: command === "serve" && shouldUseRemoteBindings(),
+        remoteBindings,
       }),
       ...tanstackStart({
         router: {

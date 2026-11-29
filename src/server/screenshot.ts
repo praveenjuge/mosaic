@@ -57,7 +57,12 @@ export function isMosaicRendererRequest(request: Request): boolean {
 export async function takeScreenshot(url: string): Promise<ArrayBuffer> {
   const options: BrowserRunScreenshotOptions = {
     url,
-    ...(SCREENSHOT_ENGINE === "kitesurf" ? { browser: "kitesurf" } : {}),
+    // Miniflare's local Browser Run (dev without remote bindings) rejects
+    // Kitesurf, so local screenshots go straight to its Chrome.
+    ...(SCREENSHOT_ENGINE === "kitesurf" &&
+    !import.meta.env.MOSAIC_LOCAL_BROWSER_RUN
+      ? { browser: "kitesurf" }
+      : {}),
     userAgent: MOSAIC_RENDERER_USER_AGENT,
     viewport: { ...OG_IMAGE_SIZE },
     gotoOptions: { waitUntil: "networkidle2", timeout: 10_000 },
