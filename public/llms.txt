@@ -53,10 +53,4 @@ How it works:
 
 ## Optional
 
-- [Sitemap](https://mosaic.praveenjuge.com/sitemap.xml): Every public page, including older articles not listed here.
-- [Top 5 Benefits of Screenshot-Based OG Images vs. Manual Designs](https://mosaic.praveenjuge.com/help/top-5-benefits-of-screenshot-based-og-images-vs-manual-designs)
-- [Designing Hero Sections That Pop in OG Thumbnails](https://mosaic.praveenjuge.com/help/designing-hero-sections-that-pop-in-og-thumbnails)
-- [How Often Does Mosaic Refresh OG Images?](https://mosaic.praveenjuge.com/help/how-often-should-you-refresh-og-images-a-guide-to-mosaics-refresh-tool)
-- [How Mosaic Helps Founders Manage Multiple Sites](https://mosaic.praveenjuge.com/help/how-mosaic-helps-founders-manage-multiple-sites)
-- [Why Personalized OG Images Beat Boring or Missing Ones](https://mosaic.praveenjuge.com/help/why-do-you-need-personalised-og-imags-why-skip-boring-or-no-og-images)
-- [Why Every Modern Website Needs Automated OG Images in 2025](https://mosaic.praveenjuge.com/help/why-every-modern-website-needs-automated-og-images-in-2025)
+- [Sitemap](https://mosaic.praveenjuge.com/sitemap.xml): Every public page.

@@ -154,7 +154,7 @@ describe("public pages", () => {
   test("redirects old blog URLs to the help center", async () => {
     for (const [from, to] of [
       ["/blog", "/help"],
-      ["/blog/hello-world", "/help/hello-world"],
+      ["/blog/use-the-mosaic-api", "/help/use-the-mosaic-api"],
     ]) {
       const response = await server.fetch(from, { redirect: "manual" });
       assert.equal(response.status, 301, from);
@@ -186,7 +186,7 @@ describe("signed-out page cache", () => {
 
   test("serves repeat signed-out visits from the cache", async (t) => {
     // No other test requests this page as HTML, so the first visit misses.
-    const path = "/help/hello-world";
+    const path = "/help/delete-a-website-from-mosaic";
     const first = await fetchPage(path);
     if (isClerkHandshake(first)) {
       t.skip("Clerk development keys redirect to the handshake");

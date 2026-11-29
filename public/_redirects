@@ -8,3 +8,13 @@
 
 # Mosaic has no paid plans.
 /help/managing-your-subscription /help/understanding-usage-limits 301
+
+# Marketing articles removed from the help center.
+/help/hello-world /help 301
+/help/designing-hero-sections-that-pop-in-og-thumbnails /help 301
+/help/how-mosaic-helps-founders-manage-multiple-sites /help 301
+/help/how-often-should-you-refresh-og-images-a-guide-to-mosaics-refresh-tool /help 301
+/help/how-to-run-your-own-og-image-creator /help 301
+/help/top-5-benefits-of-screenshot-based-og-images-vs-manual-designs /help 301
+/help/why-do-you-need-personalised-og-imags-why-skip-boring-or-no-og-images /help 301
+/help/why-every-modern-website-needs-automated-og-images-in-2025 /help 301
