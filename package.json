@@ -15,8 +15,7 @@
   "packageManager": "bun@1.4.2",
   "scripts": {
     "build": "vite build",
-    "typecheck": "tsgo --noEmit --tsBuildInfoFile node_modules/.cache/tsgo/tsconfig.tsbuildinfo",
-    "typecheck:tsc": "tsc --noEmit",
+    "typecheck": "tsgo --noEmit",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:seed:local": "wrangler d1 execute DB --local --file scripts/seed-local.sql",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",

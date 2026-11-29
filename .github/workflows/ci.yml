@@ -27,7 +27,7 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      # ESLint, Prettier, and the type checkers keep caches here. They key
+      # ESLint, Prettier, and the type checker keep caches here. They key
       # entries on file contents, so a fresh checkout can reuse them.
       - uses: actions/cache@v5
         with:
@@ -36,8 +36,6 @@ jobs:
           restore-keys: tool-cache-${{ runner.os }}-
       # Runs lint, format, types, binding types, and unit tests in parallel.
       - run: bun run check:fast
-      # `typecheck` uses the TypeScript 7 preview (tsgo); CI also runs tsc.
-      - run: bun run typecheck:tsc
 
   integration:
     name: Build and integration tests
