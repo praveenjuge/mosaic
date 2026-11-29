@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PostToolUse hook for Claude Code (see .claude/settings.json). Formats the
-# file Claude just edited with Prettier, and regenerates binding types when
+# file Claude just edited with oxfmt, and regenerates binding types when
 # wrangler.jsonc changes, so format:check and cf-typegen:check stay green.
 set -euo pipefail
 
@@ -12,8 +12,8 @@ if [ -z "$file" ] || [ ! -f "$file" ]; then
   exit 0
 fi
 
-# Prettier skips ignored and unsupported files on its own.
-bunx prettier --write --ignore-unknown --log-level warn "$file" >&2
+# oxfmt skips ignored and unsupported files on its own.
+bunx oxfmt --no-error-on-unmatched-pattern "$file" >&2
 
 if [ "$(basename "$file")" = "wrangler.jsonc" ]; then
   bun run --silent cf-typegen >&2

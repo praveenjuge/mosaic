@@ -46,4 +46,4 @@ when reviewing a pull request:
   `tests/integration/` when it depends on D1, R2, or routing.
 - UI flows that matter to signed-out visitors have a Playwright spec in `e2e/`.
 
-Don't flag formatting or import order: Prettier and ESLint run in CI.
+Don't flag formatting or import order: oxfmt and Oxlint run in CI.

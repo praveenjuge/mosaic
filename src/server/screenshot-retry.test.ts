@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-
 import { screenshotWithRetry } from "./screenshot-retry";
 
 const okImage = (byte: number) =>

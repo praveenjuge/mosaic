@@ -1,0 +1,41 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 80,
+  "sortPackageJson": false,
+  "sortImports": {
+    "newlinesBetween": false,
+    "groups": [
+      [
+        "type-builtin",
+        "value-builtin",
+        "type-external",
+        "value-external",
+        "type-internal",
+        "value-internal",
+        "unknown"
+      ],
+      [
+        "type-parent",
+        "value-parent",
+        "type-sibling",
+        "value-sibling",
+        "type-index",
+        "value-index"
+      ]
+    ]
+  },
+  "sortTailwindcss": {},
+  "ignorePatterns": [
+    ".agents/",
+    ".claude/skills/",
+    ".claude/worktrees/",
+    ".wrangler/",
+    "dist/",
+    "playwright-report/",
+    "test-results/",
+    "bun.lock",
+    "worker-configuration.d.ts",
+    "src/routeTree.gen.ts",
+    "src/generated/"
+  ]
+}

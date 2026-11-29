@@ -27,8 +27,7 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      # ESLint, Prettier, and the type checker keep caches here. They key
-      # entries on file contents, so a fresh checkout can reuse them.
+      # The type checker keeps its incremental build info here.
       - uses: actions/cache@v5
         with:
           path: node_modules/.cache

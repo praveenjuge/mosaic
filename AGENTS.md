@@ -13,14 +13,14 @@ Mosaic is a SaaS platform that automatically generates Open Graph (OG) images fo
 - **Deployment Runtime**: Cloudflare Workers via Wrangler
 - Build command: `bun run build`
 - Development command: `bun run dev` (runs `vite dev` with Cloudflare plugin providing local D1/R2)
-- Linting command: `bun run lint` (auto-fixes via eslint --fix)
+- Linting command: `bun run lint` (Oxlint, auto-fixes including unused imports)
 - Formatting: `bun run format` (check only: `bun run format:check`)
 - Apply local DB migrations: `bun run db:migrate:local`, then `bun run db:seed:local` to register `example.com` for `/use`
 - Regenerate binding types after editing `wrangler.jsonc`: `bun run cf-typegen`
 
 ## Testing
 
-Run `bun run check` before pushing. It runs everything CI (`.github/workflows/ci.yml`) runs in three parallel stages (`scripts/run-parallel.ts`): `check:fast` with `build`, then integration with e2e, then visual. It takes about two minutes. `bun run check:fast` runs only the lint, format, type, and unit steps, in parallel (about 4–9 seconds). `bun run typecheck` uses the TypeScript 7 preview (`tsgo`), the only type checker. ESLint, Prettier, and the type checker keep caches in `node_modules/.cache/`, which CI restores. Stop any dev server on port 3000 first: with `CI=1`, Playwright won't reuse it.
+Run `bun run check` before pushing. It runs everything CI (`.github/workflows/ci.yml`) runs in three parallel stages (`scripts/run-parallel.ts`): `check:fast` with `build`, then integration with e2e, then visual. It takes about two minutes. `bun run check:fast` runs only the lint, format, type, and unit steps, in parallel (about 4–9 seconds). `bun run typecheck` uses the TypeScript 7 preview (`tsgo`), the only type checker. The type checker keeps a cache in `node_modules/.cache/`, which CI restores; Oxlint and oxfmt need none. Stop any dev server on port 3000 first: with `CI=1`, Playwright won't reuse it.
 
 - `bun run lint:check`, `bun run format:check`, `bun run typecheck`, `bun run cf-typegen:check`
 - `bun run test` — Bun unit tests, colocated in `src/` as `*.test.ts(x)`. A preload (`src/testing/worker-runtime.ts`) stands in for `cloudflare:workers` and the Cache API: tests set the bindings they use on `testEnv`. `createTestD1()` (`src/testing/d1.ts`) gives a D1 over bun:sqlite with every migration applied, so server code is tested against its real SQL rather than mocked modules.
@@ -40,7 +40,7 @@ Run `bun run check` before pushing. It runs everything CI (`.github/workflows/ci
 - Only `BROWSER` and `ANALYTICS_SQL` are remote, and dev never calls `ANALYTICS_SQL`; D1 and R2 always use local state in `.wrangler/`, so development never writes to production storage.
 - Without remote bindings, Miniflare runs `quickAction()` itself in a Chrome it downloads, and passes `HTTPS_PROXY` through to it. It rejects `browser: "kitesurf"`, so `vite.config.ts` sets `import.meta.env.MOSAIC_LOCAL_BROWSER_RUN` there and `takeScreenshot()` leaves the engine option out. Local Chrome needs `CI=1` when running as root (Miniflare only passes `--no-sandbox` then).
 - Claude Code cloud sessions run `scripts/claude-session-start.sh` via the SessionStart hook in `.claude/settings.json`: it installs dependencies, writes placeholder Clerk keys to `.env.local`, migrates and seeds local D1, exports `CI=1`, and exports `MOSAIC_REMOTE_BINDINGS=0` unless the environment sets it or provides Access credentials. Sessions with more than one repository skip repository hooks, so run the script from the environment's setup script there. Placeholder keys use the `pk_live_` shape because Clerk development keys force a handshake redirect to the (fake) Frontend API.
-- A PostToolUse hook (`scripts/claude-post-edit.sh`) runs Prettier on each file Claude edits and `bun run cf-typegen` after `wrangler.jsonc` changes.
+- A PostToolUse hook (`scripts/claude-post-edit.sh`) runs oxfmt on each file Claude edits and `bun run cf-typegen` after `wrangler.jsonc` changes.
 - Deploys, remote migrations, and secret changes are denied to agents in `.claude/settings.json`; a human runs them.
 - Worker Previews (`bun run deploy:preview`) use the `previews` block in `wrangler.jsonc`, bound to preview-only D1 (`mosaic-preview`), R2 (`mosaic-og-preview`), rate limiter namespaces, and Analytics Engine dataset.
 - In cloud sessions the Cloudflare account is reachable through the claude.ai Cloudflare connector (D1, R2, Workers, docs). The `cloudflare-observability` server in `.mcp.json` needs an OAuth sign-in, so it only works in local sessions.
@@ -112,8 +112,8 @@ e2e/                 # Playwright end-to-end tests
 - Icons come from `vadivam-react`; a Vite plugin (`vadivamLite` in `vite.config.ts`) renders them with `src/lib/vadivam-icon.ts` instead of the package's runtime sanitizer
 - Show user-friendly error messages
 - Log errors appropriately without exposing sensitive data
-- Use ESLint with the Vite/TanStack Start setup
-- Format code with Prettier (organize imports, Tailwind class sorting)
+- Lint with Oxlint (`.oxlintrc.json`)
+- Format code with oxfmt (`.oxfmtrc.json`: import sorting, Tailwind class sorting)
 - Uses Bun as the runtime and package manager
 - All database operations go through D1 via `createServerFn` or direct queries in route handlers
 - Authentication is handled entirely by Clerk

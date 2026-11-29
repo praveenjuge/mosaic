@@ -37,7 +37,9 @@ function remember(key: Request, body: string, maxAgeSeconds: number): void {
 }
 
 type RememberedAnswer =
-  { kind: "unregistered" } | { kind: "fresh"; key: string } | null;
+  | { kind: "unregistered" }
+  | { kind: "fresh"; key: string }
+  | null;
 
 export async function recallUseAnswer(
   origin: string,

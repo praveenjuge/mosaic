@@ -1,7 +1,6 @@
 import { Slot } from "@/components/ui/slot";
-import * as React from "react";
-
 import { cn } from "@/lib/utils";
+import * as React from "react";
 
 // `cn` doesn't resolve conflicting classes, so each variant and size sets
 // its own border color, focus ring, radius, and text and icon sizes.

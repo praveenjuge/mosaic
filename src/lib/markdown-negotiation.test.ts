@@ -95,7 +95,7 @@ describe("negotiateResponse", () => {
   }
 
   async function problemCode(response: Response | null) {
-    return ((await response?.json()) as { code: string }).code;
+    return ((await response?.json()) as { code: string } | undefined)?.code;
   }
 
   test("serves Markdown for a content page instead of the SSR 500", async () => {
