@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 
 import {
-  BrowserRunHttpError,
   screenshotWithEngineFallback,
   screenshotWithRetry,
 } from "./screenshot-retry";
@@ -67,21 +66,15 @@ describe("screenshotWithRetry", () => {
   });
 });
 
-describe("BrowserRunHttpError", () => {
-  test("rejects a 4xx answer with a typed error carrying the status", async () => {
-    state.outcomes = [new Response("bad options", { status: 400 })];
-    const rejection = screenshotWithRetry(quickAction, options);
-    await expect(rejection).rejects.toBeInstanceOf(BrowserRunHttpError);
-    await expect(rejection).rejects.toMatchObject({ status: 400 });
-  });
-
+describe("exhausted retries", () => {
   test("rejects with the last status when 5xx answers exhaust the retry", async () => {
     state.outcomes = [
       new Response("broken", { status: 500 }),
       new Response("still broken", { status: 503 }),
     ];
-    const rejection = screenshotWithRetry(quickAction, options);
-    await expect(rejection).rejects.toMatchObject({ status: 503 });
+    await expect(screenshotWithRetry(quickAction, options)).rejects.toThrow(
+      "Browser Run returned 503",
+    );
     expect(state.calls).toBe(2);
   });
 });
@@ -177,7 +170,7 @@ describe("screenshotWithEngineFallback", () => {
     ];
     await expect(
       screenshotWithEngineFallback(recordingQuickAction, kitesurfOptions),
-    ).rejects.toMatchObject({ status: 500 });
+    ).rejects.toThrow("Browser Run returned 500: chromium still broken");
     expect(calls).toHaveLength(4);
   });
 

@@ -1,7 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { blockedRequestPatterns, isBlockedRequest } from "./blocked-requests";
+import { blockedRequestPatterns } from "./blocked-requests";
 
-describe("isBlockedRequest", () => {
+/** Applies the patterns the way Browser Run and Miniflare do. */
+const isBlockedRequest = (pageUrl: string, requestUrl: string) =>
+  blockedRequestPatterns(pageUrl).some((pattern) =>
+    // Mosaic's own tracker list, the strings sent to Browser Run. nosemgrep
+    new RegExp(pattern).test(requestUrl),
+  );
+
+describe("blockedRequestPatterns", () => {
   test("blocks tracker hosts and their subdomains", () => {
     const page = "https://example.com/";
     expect(
@@ -11,6 +18,8 @@ describe("isBlockedRequest", () => {
     expect(isBlockedRequest(page, "https://static.hotjar.com/c/h.js")).toBe(
       true,
     );
+    expect(isBlockedRequest(page, "http://posthog.com:8080/")).toBe(true);
+    expect(isBlockedRequest(page, "https://posthog.com?x")).toBe(true);
   });
 
   test("blocks hosted consent platforms, whose banners cover the hero", () => {
@@ -37,6 +46,9 @@ describe("isBlockedRequest", () => {
     expect(
       isBlockedRequest(page, "https://example.com/?r=www.google-analytics.com"),
     ).toBe(false);
+    expect(isBlockedRequest(page, "https://example.com/?r=posthog.com/")).toBe(
+      false,
+    );
     expect(isBlockedRequest(page, "data:image/png;base64,AAAA")).toBe(false);
   });
 
@@ -48,37 +60,9 @@ describe("isBlockedRequest", () => {
       true,
     );
   });
-});
-
-describe("blockedRequestPatterns", () => {
-  const page = "https://example.com/";
-  const urls = [
-    "https://us.i.posthog.com/e",
-    "http://posthog.com:8080/",
-    "https://posthog.com?x",
-    "https://connect.facebook.net/en_US/fbevents.js",
-    "https://cdn.cookielaw.org/scripttemplates/x.js",
-    "https://notposthog.com/",
-    "https://posthog.com.example.net/x",
-    "https://example.com/?r=posthog.com/",
-    "https://cdn.example.com/hero.png",
-  ];
-
-  test("block exactly the requests isBlockedRequest blocks", () => {
-    const patterns = blockedRequestPatterns(page).map(
-      // Mosaic's own tracker list, the strings sent to Browser Run. nosemgrep
-      (pattern) => new RegExp(pattern),
-    );
-    for (const url of urls) {
-      expect(
-        patterns.some((pattern) => pattern.test(url)),
-        url,
-      ).toBe(isBlockedRequest(page, url));
-    }
-  });
 
   test("stay within Kitesurf's limits of 32 entries of 500 characters", () => {
-    const patterns = blockedRequestPatterns(page);
+    const patterns = blockedRequestPatterns("https://example.com/");
     expect(patterns.length).toBeLessThanOrEqual(32);
     for (const pattern of patterns) {
       expect(pattern.length).toBeLessThanOrEqual(500);

@@ -37,7 +37,7 @@ when reviewing a pull request:
   are never edited.
 - `wrangler.jsonc` changes are mirrored in the `previews` block when they add
   a storage binding, and come with regenerated `worker-configuration.d.ts`.
-- Dev-only code (local Puppeteer, placeholder keys) stays behind
+- Dev-only code (such as placeholder keys) stays behind
   `import.meta.env.DEV` or out of the Worker bundle.
 
 ## Tests

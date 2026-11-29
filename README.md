@@ -29,7 +29,7 @@ bun run dev
 
 Fill in all three variables in `.env.local` (use `http://localhost:3000` for `VITE_SITE_URL`). D1 and R2 always use local state in `.wrangler/`.
 
-By default the dev server takes screenshots with a local Chrome driven by Puppeteer, so `/use` works without a Cloudflare account. To use the real Browser Run binding instead, set `CLOUDFLARE_API_TOKEN`, or run `wrangler login` and start dev with `MOSAIC_REMOTE_BINDINGS=1`. If your account's workers.dev subdomain is behind Cloudflare Access, the remote proxy also needs an Access service token in `CLOUDFLARE_ACCESS_CLIENT_ID` and `CLOUDFLARE_ACCESS_CLIENT_SECRET`. `bun run build` never uses remote bindings.
+By default the dev server takes screenshots with a local Chrome that Miniflare runs in place of Browser Run, so `/use` works without a Cloudflare account. To use the real Browser Run binding instead, set `CLOUDFLARE_API_TOKEN`, or run `wrangler login` and start dev with `MOSAIC_REMOTE_BINDINGS=1`. If your account's workers.dev subdomain is behind Cloudflare Access, the remote proxy also needs an Access service token in `CLOUDFLARE_ACCESS_CLIENT_ID` and `CLOUDFLARE_ACCESS_CLIENT_SECRET`. `bun run build` never uses remote bindings.
 
 `bun run db:seed:local` registers `example.com`, so `http://localhost:3000/use?url=https://example.com` generates an image right away.
 

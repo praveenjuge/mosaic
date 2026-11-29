@@ -31,7 +31,8 @@ function validateSiteUrl(siteUrl: string | undefined) {
 /**
  * Remote bindings proxy Browser Run calls to the real Cloudflare account, so
  * they need credentials. They are opt-in: on with `CLOUDFLARE_API_TOKEN` or
- * `MOSAIC_REMOTE_BINDINGS=1`, otherwise dev falls back to local Puppeteer.
+ * `MOSAIC_REMOTE_BINDINGS=1`, otherwise Miniflare runs Quick Actions in a
+ * local Chrome.
  * `MOSAIC_REMOTE_BINDINGS=0` forces them off. Workers Builds' build token
  * can't reach them, so they always stay off there. The proxy also needs
  * `CLOUDFLARE_ACCESS_CLIENT_ID`/`_SECRET` when the account's workers.dev
@@ -79,12 +80,6 @@ export default defineConfig(({ command, mode }) => {
     define: {
       // Keys the signed-out page cache (src/start.ts) to this build.
       __MOSAIC_BUILD_ID__: JSON.stringify(Date.now().toString(36)),
-      // Miniflare launches the local dev Chrome with an empty environment, so
-      // it can't see HTTPS_PROXY. Sandboxes that require an egress proxy, like
-      // Claude Code cloud sessions, need it passed to Puppeteer explicitly.
-      __DEV_BROWSER_PROXY__: JSON.stringify(
-        command === "serve" ? (process.env.HTTPS_PROXY ?? "") : "",
-      ),
     },
     envPrefix: ["VITE_"],
     plugins: [

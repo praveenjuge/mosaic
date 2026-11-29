@@ -92,19 +92,3 @@ export function blockedRequestPatterns(pageUrl: string): string[] {
   if (group.length) patterns.push(pattern(group));
   return patterns;
 }
-
-/**
- * The same rule as `blockedRequestPatterns`, by hostname, for the local
- * Puppeteer fallback.
- */
-export function isBlockedRequest(pageUrl: string, requestUrl: string): boolean {
-  let hostname: string;
-  try {
-    ({ hostname } = new URL(requestUrl));
-  } catch {
-    return false;
-  }
-  return blockedHosts(pageUrl).some((host) =>
-    isSameOrSubdomain(hostname, host),
-  );
-}

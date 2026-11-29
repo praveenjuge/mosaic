@@ -49,8 +49,6 @@ export default defineConfig({
         ]
       : []),
   ],
-  // The dev server is used, not `vite preview`, because only dev falls back
-  // to local Puppeteer when Browser Run Quick Actions are unavailable.
   webServer: {
     command: "bun run dev",
     url: `http://localhost:${port}`,

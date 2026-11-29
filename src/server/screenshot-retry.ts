@@ -7,10 +7,6 @@
  * URL, so retrying them only costs a second browser run. A recovered failure
  * still logs a `[SCREENSHOT]` warning so intermittent Browser Run trouble
  * stays visible in Observability instead of disappearing into the retry.
- *
- * HTTP answers reject with `BrowserRunHttpError` so callers can tell a real
- * Browser Run response apart from the binding being unavailable (in dev the
- * local Puppeteer fallback only makes sense for the latter).
  */
 
 const MAX_ATTEMPTS = 2;
@@ -22,16 +18,6 @@ type QuickAction = (
   action: "screenshot",
   options: BrowserRunScreenshotOptions,
 ) => Promise<Response>;
-
-export class BrowserRunHttpError extends Error {
-  readonly status: number;
-
-  constructor(status: number, message: string) {
-    super(message);
-    this.name = "BrowserRunHttpError";
-    this.status = status;
-  }
-}
 
 export const screenshotWithRetry = async (
   quickAction: QuickAction,
@@ -57,8 +43,7 @@ export const screenshotWithRetry = async (
       return response.arrayBuffer();
     }
     const message = await response.text().catch(() => "");
-    lastError = new BrowserRunHttpError(
-      response.status,
+    lastError = new Error(
       `Browser Run returned ${response.status}: ${message}`,
     );
     if (response.status !== 429 && response.status < 500) {

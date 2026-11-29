@@ -94,7 +94,6 @@
   },
   "devDependencies": {
     "@clerk/testing": "^2.3.9",
-    "@cloudflare/puppeteer": "^2.0.1",
     "@cloudflare/vite-plugin": "^1.70.2",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",

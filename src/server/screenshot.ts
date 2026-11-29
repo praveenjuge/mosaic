@@ -1,10 +1,7 @@
 import { OG_IMAGE_SIZE } from "@/lib/constants";
 import { blockedRequestPatterns } from "@/server/blocked-requests";
 import { CONSENT_BANNER_CSS } from "@/server/consent-banners";
-import {
-  BrowserRunHttpError,
-  screenshotWithEngineFallback,
-} from "@/server/screenshot-retry";
+import { screenshotWithEngineFallback } from "@/server/screenshot-retry";
 import { env } from "cloudflare:workers";
 
 /**
@@ -74,24 +71,13 @@ export async function takeScreenshot(url: string): Promise<ArrayBuffer> {
     screenshotOptions: { type: "jpeg", quality: 80 },
   };
 
-  try {
-    return await screenshotWithEngineFallback(
-      // `env.BROWSER` is an RPC stub, so its methods cannot be detached with
-      // `.bind()`: on the stub that property access is itself an RPC call to
-      // a method named "bind", which the receiver does not implement. A plain
-      // local closure keeps the call on the stub.
-      (action: "screenshot", opts: BrowserRunScreenshotOptions) =>
-        env.BROWSER.quickAction(action, opts),
-      options,
-    );
-  } catch (error) {
-    // In dev, fall back to local Puppeteer only when the binding itself is
-    // unavailable; a real HTTP answer from Browser Run must not be masked by
-    // a different local result.
-    if (import.meta.env.DEV && !(error instanceof BrowserRunHttpError)) {
-      const { takeLocalScreenshot } = await import("@/server/local-screenshot");
-      return takeLocalScreenshot(env.BROWSER, options);
-    }
-    throw error;
-  }
+  return screenshotWithEngineFallback(
+    // `env.BROWSER` is an RPC stub, so its methods cannot be detached with
+    // `.bind()`: on the stub that property access is itself an RPC call to
+    // a method named "bind", which the receiver does not implement. A plain
+    // local closure keeps the call on the stub.
+    (action: "screenshot", opts: BrowserRunScreenshotOptions) =>
+      env.BROWSER.quickAction(action, opts),
+    options,
+  );
 }
