@@ -77,6 +77,14 @@ describe("blockedRequestPatterns", () => {
     }
   });
 
+  test("stay within Kitesurf's limits of 32 entries of 500 characters", () => {
+    const patterns = blockedRequestPatterns(page);
+    expect(patterns.length).toBeLessThanOrEqual(32);
+    for (const pattern of patterns) {
+      expect(pattern.length).toBeLessThanOrEqual(500);
+    }
+  });
+
   test("leave out the page's own host", () => {
     const patterns = blockedRequestPatterns("https://www.posthog.com/").map(
       // Mosaic's own tracker list, the strings sent to Browser Run. nosemgrep

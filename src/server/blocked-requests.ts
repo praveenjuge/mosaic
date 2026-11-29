@@ -73,13 +73,24 @@ function blockedHosts(pageUrl: string): string[] {
 /**
  * Browser Run `rejectRequestPattern` entries for a screenshot of `pageUrl`.
  * A blocked host that serves the page itself (say, a screenshot of
- * posthog.com) stays allowed.
+ * posthog.com) stays allowed. Kitesurf refuses more than 32 entries or an
+ * entry over 500 characters, so hosts share alternation patterns, each filled
+ * up to that length.
  */
 export function blockedRequestPatterns(pageUrl: string): string[] {
-  return blockedHosts(pageUrl).map(
-    (host) =>
-      String.raw`^https?://([^/?#]+\.)?${escapeRegExp(host)}(:\d+)?[/?#]`,
-  );
+  const pattern = (hosts: string[]) =>
+    String.raw`^https?://([^/?#]+\.)?(${hosts.join("|")})(:\d+)?[/?#]`;
+  const patterns: string[] = [];
+  let group: string[] = [];
+  for (const host of blockedHosts(pageUrl).map(escapeRegExp)) {
+    if (group.length && pattern([...group, host]).length > 500) {
+      patterns.push(pattern(group));
+      group = [];
+    }
+    group.push(host);
+  }
+  if (group.length) patterns.push(pattern(group));
+  return patterns;
 }
 
 /**
