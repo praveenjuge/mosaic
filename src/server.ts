@@ -45,7 +45,6 @@ async function handlePublicEndpoint(
   } else if (request.method === "GET") {
     return handleUseRequest(request);
   } else if (request.method === "HEAD") {
-    // As Start did: answer HEAD like GET, without the body.
     const response = await handleUseRequest(request);
     await response.body?.cancel();
     return new Response(null, response);

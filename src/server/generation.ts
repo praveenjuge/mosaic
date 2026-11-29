@@ -4,22 +4,21 @@
  * `generateImage()`, behind its guards (REVIEW.md).
  */
 
-import {
-  canonicalPage,
-  parseWebsiteUrl,
-  publicImageUrl,
-  validateOutboundUrl,
-} from "@/lib/url";
+import { canonicalPage, parseWebsiteUrl, validateOutboundUrl } from "@/lib/url";
 import { recordGenerationEvent } from "@/server/analytics";
 import type { D1Queryable } from "@/server/db";
-import { reserveGeneration, userClientKey } from "@/server/generation-usage";
+import {
+  reserveGeneration,
+  userClientKey,
+  type GenerationKind,
+} from "@/server/generation-usage";
 import { cacheGeneratedImage } from "@/server/image-serving";
 import {
   acquireGenerationLock,
-  buildImageKey,
   expirePageImage,
   expireSiteImages,
   findGlobalImage,
+  newImageKey,
   recordGlobalImageAndRelease,
   releaseGenerationLock,
 } from "@/server/image-store";
@@ -63,22 +62,13 @@ export function resolveTarget(
 }
 
 /**
- * The `/i/<key>` URL for an image, on the origin that served this request
- * rather than the build-time site URL, so Worker Previews read from their own
- * R2 bucket.
- */
-export function targetImageUrl(target: Target, key: string): string {
-  return publicImageUrl(key, target.requestOrigin);
-}
-
-/**
  * Reserve one screenshot against the daily budgets while the page fetch that
  * validates the target's redirects runs alongside. `null` when the budget
  * is spent, after cancelling the fetch and its body.
  */
 export async function fetchPageWithinBudget(
   db: D1Queryable,
-  kind: "production" | "demo",
+  kind: GenerationKind,
   client: string,
   target: Target,
   deadline?: AbortSignal,
@@ -98,16 +88,6 @@ export async function fetchPageWithinBudget(
     if (!reserved) controller.abort();
   }
   return reserved ? { page } : null;
-}
-
-async function sha256Hex(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(value),
-  );
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
 }
 
 /** Overall limit for resolving a page's redirects before a screenshot. */
@@ -174,7 +154,7 @@ export async function generateImage(
       const { response, finalUrl } = await fetched.page;
       await response.body?.cancel();
       const image = await takeScreenshot(finalUrl.toString());
-      const key = buildImageKey(await sha256Hex(pageUrl), Date.now());
+      const key = await newImageKey(pageUrl);
       const stored = await env.OG_BUCKET.put(key, image, {
         httpMetadata: { contentType: "image/jpeg" },
       });
@@ -229,8 +209,8 @@ const logError = (message: string) => (error: unknown) => {
  */
 export function siteSaved(
   hostname: string,
-  requestUrl: string,
   userId: string,
+  requestUrl: string,
 ): void {
   const target = resolveTarget(hostname, requestUrl);
   if ("error" in target) return;
@@ -280,8 +260,8 @@ export async function regenerateSite(
  */
 export async function regeneratePage(
   pageUrl: string,
-  requestUrl: string,
   userId: string,
+  requestUrl: string,
 ): Promise<GenerationResult> {
   const target = resolveTarget(pageUrl, requestUrl);
   if ("error" in target) throw new Error(target.error);

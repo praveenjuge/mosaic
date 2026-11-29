@@ -3,7 +3,7 @@
  * Bun doesn't have. `cloudflare:workers` resolves to `testEnv` and a
  * `waitUntil` that collects background work, and `caches` is an in-memory
  * Cache API. Tests set the bindings they use on `testEnv` and call
- * `resetWorkerRuntime()` before each test.
+ * `resetWorkerRuntime()` between tests.
  */
 
 import { mock } from "bun:test";

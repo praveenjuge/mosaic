@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import {
@@ -95,27 +95,41 @@ describe("loadContent", () => {
     );
     expect(targets.length).toBeGreaterThan(0);
 
-    // Help pages that components link to by path or by `/help/$slug` params.
-    const srcDir = path.resolve(import.meta.dir, "..");
-    for (const file of new Bun.Glob("{components,routes}/**/*.tsx").scanSync(
-      srcDir,
-    )) {
-      const source = await Bun.file(path.join(srcDir, file)).text();
-      for (const [, target] of source.matchAll(/"(\/help\/[a-z0-9-/]+)"/g)) {
-        targets.push(target);
-      }
-      for (const [, slug] of source.matchAll(
-        /to="\/help\/\$slug"\s+params=\{\{ slug: "([a-z0-9-]+)" \}\}/g,
-      )) {
-        targets.push(`/help/${slug}`);
-      }
-    }
     for (const target of new Set(targets)) {
       expect(
         Object.hasOwn(content.markdownPages, target) ||
           existsSync(path.join(publicDir, target)),
         `broken internal link: ${target}`,
       ).toBe(true);
+    }
+  });
+
+  test("contentLinks point at real help articles and legal documents", async () => {
+    const content = await loadContent(
+      path.resolve(import.meta.dir, "../content"),
+      path.resolve(import.meta.dir, "../../public/llms.txt"),
+    );
+    // Vite's content plugin serves these; here they come from the same files.
+    for (const name of [
+      "guideLinks",
+      "helpCategories",
+      "legalDocuments",
+    ] as const) {
+      mock.module(`virtual:mosaic-content/${name}`, () => ({
+        default: content[name],
+      }));
+    }
+    const { contentLinks } = await import("./content");
+
+    const legalSlugs = content.legalDocuments.map(({ slug }) => slug);
+    for (const link of Object.values(contentLinks)) {
+      if ("params" in link) {
+        expect(content.markdownPages).toHaveProperty([
+          `/help/${link.params.slug}`,
+        ]);
+      } else {
+        expect(legalSlugs).toContain(link.hash);
+      }
     }
   });
 });

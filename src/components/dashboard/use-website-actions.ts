@@ -1,4 +1,4 @@
-import { toast } from "@/lib/toast";
+import { toast, type ToastMessage } from "@/lib/toast";
 import {
   addSite,
   deleteSite,
@@ -6,9 +6,6 @@ import {
   regenerateSiteImages,
 } from "@/server/sites";
 import { useRouter } from "@tanstack/react-router";
-
-/** What an action tells the user once the server has answered. */
-type Outcome = { kind: "success" | "error" | "info"; message: string };
 
 const regenerateOutcomes = {
   ready: { kind: "success", message: "New screenshot saved." },
@@ -30,28 +27,26 @@ const regenerateOutcomes = {
     message:
       "The screenshot failed. The old image stays until the page's next visit.",
   },
-} satisfies Record<string, Outcome>;
+} satisfies Record<string, ToastMessage>;
 
 export function useWebsiteActions() {
   const router = useRouter();
 
-  /**
-   * Run a server action, refresh the dashboard's data, and toast the
-   * outcome. Resolves to whether it succeeded.
-   */
-  async function run(action: () => Promise<Outcome>): Promise<boolean> {
+  /** Resolves to whether the action succeeded. */
+  async function run(action: () => Promise<ToastMessage>): Promise<boolean> {
     try {
-      const { kind, message } = await action();
+      const outcome = await action();
       void router.invalidate();
-      // `kind` is one of three literals from this file. nosemgrep
-      toast[kind](message);
-      return kind === "success";
+      toast(outcome);
+      return outcome.kind === "success";
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "An unexpected error occurred. Please try again.",
-      );
+      toast({
+        kind: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "An unexpected error occurred. Please try again.",
+      });
       return false;
     }
   }

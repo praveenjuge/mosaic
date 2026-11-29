@@ -14,7 +14,8 @@ const cspHeader = [
   .join(" ");
 
 /** Headers every Worker response carries, set by `src/start.ts` and `src/server.ts`. */
-export function setSecurityHeaders(headers: Headers): void {
+export function withSecurityHeaders(response: Response): Response {
+  const headers = new Headers(response.headers);
   headers.set("Content-Security-Policy", cspHeader);
   headers.set("Referrer-Policy", "same-origin");
   headers.set(
@@ -22,13 +23,7 @@ export function setSecurityHeaders(headers: Headers): void {
     "max-age=63072000; includeSubDomains; preload",
   );
   headers.set("X-Content-Type-Options", "nosniff");
-
   addAcceptToVary(headers);
-}
-
-export function withSecurityHeaders(response: Response): Response {
-  const headers = new Headers(response.headers);
-  setSecurityHeaders(headers);
   return new Response(response.body, {
     headers,
     status: response.status,
@@ -43,7 +38,7 @@ const negotiableContentTypes = [
 ];
 
 /** Pages answer HTML, Markdown, or JSON by `Accept`, so caches must vary on it. */
-export function addAcceptToVary(headers: Headers): void {
+function addAcceptToVary(headers: Headers): void {
   const mediaType =
     headers.get("Content-Type")?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
 

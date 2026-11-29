@@ -1,5 +1,4 @@
-import Footer from "@/components/footer";
-import Header from "@/components/header/header";
+import { SiteLayout } from "@/components/site-layout";
 import { Outlet, createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_public")({
@@ -8,12 +7,8 @@ export const Route = createFileRoute("/_public")({
 
 function PublicLayout() {
   return (
-    <>
-      <Header />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-12 pb-20 md:px-6 md:pt-16">
-        <Outlet />
-      </main>
-      <Footer />
-    </>
+    <SiteLayout>
+      <Outlet />
+    </SiteLayout>
   );
 }

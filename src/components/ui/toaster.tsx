@@ -1,13 +1,8 @@
-import {
-  getToasts,
-  subscribeToToasts,
-  type Toast,
-  type ToastKind,
-} from "@/lib/toast";
+import { getToasts, subscribeToToasts, type Toast } from "@/lib/toast";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { CircleCheckIcon, InfoIcon, OctagonXIcon } from "vadivam-react";
 
-const icons: Record<ToastKind, React.ReactNode> = {
+const icons: Record<Toast["kind"], React.ReactNode> = {
   success: <CircleCheckIcon className="text-brand size-4 shrink-0" />,
   info: <InfoIcon className="text-muted-foreground size-4 shrink-0" />,
   error: <OctagonXIcon className="text-destructive size-4 shrink-0" />,

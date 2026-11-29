@@ -160,11 +160,8 @@ function ModalDialog({
 function DialogContent({
   className,
   children,
-  showCloseButton = true,
   ...props
-}: React.ComponentProps<"dialog"> & {
-  showCloseButton?: boolean;
-}) {
+}: React.ComponentProps<"dialog">) {
   const { open } = useDialog();
   if (!open) return null;
 
@@ -179,18 +176,16 @@ function DialogContent({
       {...props}
     >
       {children}
-      {showCloseButton && (
-        <DialogClose asChild>
-          <Button
-            variant="ghost"
-            className="absolute top-2 right-2"
-            size="icon-sm"
-          >
-            <XIcon />
-            <span className="sr-only">Close</span>
-          </Button>
-        </DialogClose>
-      )}
+      <DialogClose asChild>
+        <Button
+          variant="ghost"
+          className="absolute top-2 right-2"
+          size="icon-sm"
+        >
+          <XIcon />
+          <span className="sr-only">Close</span>
+        </Button>
+      </DialogClose>
     </ModalDialog>
   );
 }
@@ -202,33 +197,6 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
       className={cn("flex flex-col gap-2", className)}
       {...props}
     />
-  );
-}
-
-function DialogFooter({
-  className,
-  showCloseButton = false,
-  children,
-  ...props
-}: React.ComponentProps<"div"> & {
-  showCloseButton?: boolean;
-}) {
-  return (
-    <div
-      data-slot="dialog-footer"
-      className={cn(
-        "bg-muted/50 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t p-4 sm:flex-row sm:justify-end",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      {showCloseButton && (
-        <DialogClose asChild>
-          <Button variant="outline">Close</Button>
-        </DialogClose>
-      )}
-    </div>
   );
 }
 
@@ -267,7 +235,6 @@ export {
   DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,

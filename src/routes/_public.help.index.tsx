@@ -1,9 +1,9 @@
-import Guides from "@/components/help/guides";
+import Guides, { guidesTitle } from "@/components/help/guides";
+import { PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { author_x_url, support_email } from "@/lib/constants";
 import { guideLinks, helpCategories, type HelpCategory } from "@/lib/content";
 import { buildSeoMeta } from "@/lib/seo";
-import { cn } from "@/lib/utils";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { ChevronRight, Mail } from "vadivam-react";
@@ -79,10 +79,7 @@ function ContactSection() {
         </p>
       </div>
       <div className="flex gap-2">
-        <a
-          href={`mailto:${support_email}`}
-          className={cn(buttonVariants({ variant: "default" }))}
-        >
+        <a href={`mailto:${support_email}`} className={buttonVariants()}>
           <Mail />
           Email support
         </a>
@@ -90,7 +87,7 @@ function ContactSection() {
           href={author_x_url}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn(buttonVariants({ variant: "outline" }))}
+          className={buttonVariants({ variant: "outline" })}
         >
           Message on X
         </a>
@@ -102,15 +99,8 @@ function ContactSection() {
 function HelpPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-12">
-      <header className="flex flex-col gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
-          {helpTitle}
-        </h1>
-        <p className="text-muted-foreground text-base md:text-lg">
-          {helpDescription}
-        </p>
-      </header>
-      <HelpSection title="Framework guides">
+      <PageHeader title={helpTitle} description={helpDescription} />
+      <HelpSection title={guidesTitle}>
         <Guides guides={guideLinks} />
       </HelpSection>
       {helpCategories.map((category) => (

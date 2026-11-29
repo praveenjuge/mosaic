@@ -1,4 +1,5 @@
 import { ArticlePage } from "@/components/help/article-page";
+import { guidesTitle } from "@/components/help/guides";
 import { buildArticleHead } from "@/lib/seo";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 
@@ -30,7 +31,7 @@ function GuidePage() {
   return (
     <ArticlePage
       title={guide.title}
-      eyebrow="Framework guides"
+      eyebrow={guidesTitle}
       description={guide.description}
       html={guide.contentHtml}
       footer="Add your hostname in the dashboard first, then test the page with a card validator like metatags.io."

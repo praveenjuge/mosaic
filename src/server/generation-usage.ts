@@ -4,11 +4,11 @@
  * screenshots and for the home page demo.
  */
 
+import { DAY_MS, utcDayStart } from "@/lib/time";
 import type { DashboardBudget } from "@/lib/types";
-import { DAY_MS, utcDayStart } from "@/lib/utils";
 import type { D1Queryable } from "@/server/db";
 
-type GenerationKind = "production" | "demo";
+export type GenerationKind = "production" | "demo";
 
 /**
  * Maximum fresh screenshots per UTC day, across the service (`global`) and
@@ -149,16 +149,20 @@ export function dashboardBudgetStatement(db: D1Queryable, userId: string) {
     .prepare(
       `SELECT scope, count FROM generation_budgets
        WHERE window_start = ?
-         AND ((scope = 'production-global' AND budget_key = ?)
-           OR (scope = 'production-client' AND budget_key = ?))`,
+         AND ((scope = ? AND budget_key = ?) OR (scope = ? AND budget_key = ?))`,
     )
-    .bind(utcDayStart(), SERVICE_KEY, userClientKey(userId));
+    .bind(
+      utcDayStart(),
+      "production-global" satisfies BudgetScope,
+      SERVICE_KEY,
+      "production-client" satisfies BudgetScope,
+      userClientKey(userId),
+    );
 }
 
 /** The dashboard's budget from `dashboardBudgetStatement`'s rows. */
 export function dashboardBudget(
   rows: { scope: string; count: number }[],
-  now = Date.now(),
 ): DashboardBudget {
   const used = (scope: BudgetScope) =>
     rows.find((row) => row.scope === scope)?.count ?? 0;
@@ -166,6 +170,6 @@ export function dashboardBudget(
   return {
     service: { used: used("production-global"), limit: limits.global },
     user: { used: used("production-client"), limit: limits.client },
-    resets_at: utcDayStart(now) + DAY_MS,
+    resets_at: utcDayStart() + DAY_MS,
   };
 }

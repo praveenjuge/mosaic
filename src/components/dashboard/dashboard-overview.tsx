@@ -1,11 +1,12 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatNumber } from "@/lib/format";
 import {
   ANALYTICS_DAYS,
+  matchAnalytics,
   totalRequests,
   type DashboardAnalytics,
 } from "@/lib/site-analytics";
-import type { DashboardStats } from "@/lib/types";
-import { formatNumber } from "@/lib/utils";
+import type { DashboardWebsite } from "@/lib/types";
 import type { ReactNode } from "react";
 
 function StatCard({
@@ -34,8 +35,8 @@ const REQUESTS_LABEL = "Image requests";
 const CACHE_LABEL = "Served from cache";
 
 function TrafficStats({ analytics }: { analytics: DashboardAnalytics | null }) {
-  if (!analytics) {
-    return (
+  return matchAnalytics(analytics, {
+    loading: () => (
       <>
         {[REQUESTS_LABEL, CACHE_LABEL].map((label) => (
           <StatCard
@@ -46,53 +47,52 @@ function TrafficStats({ analytics }: { analytics: DashboardAnalytics | null }) {
           />
         ))}
       </>
-    );
-  }
-  if (!analytics.available) {
-    return (
+    ),
+    unavailable: () => (
       <>
         <StatCard label={REQUESTS_LABEL} value="—" detail="Unavailable" />
         <StatCard label={CACHE_LABEL} value="—" detail="Unavailable" />
       </>
-    );
-  }
-  const requests = totalRequests(analytics.totals);
-  const cacheRate = requests
-    ? Math.round((analytics.totals.cached / requests) * 100)
-    : null;
-  return (
-    <>
-      <StatCard
-        label={REQUESTS_LABEL}
-        value={formatNumber(requests)}
-        detail={`Last ${ANALYTICS_DAYS} days`}
-      />
-      <StatCard
-        label={CACHE_LABEL}
-        value={cacheRate === null ? "—" : `${cacheRate}%`}
-        detail={`${formatNumber(analytics.totals.generated)} new screenshots`}
-      />
-    </>
-  );
+    ),
+    ready: ({ totals }) => {
+      const requests = totalRequests(totals);
+      return (
+        <>
+          <StatCard
+            label={REQUESTS_LABEL}
+            value={formatNumber(requests)}
+            detail={`Last ${ANALYTICS_DAYS} days`}
+          />
+          <StatCard
+            label={CACHE_LABEL}
+            value={
+              requests
+                ? `${Math.round((totals.cached / requests) * 100)}%`
+                : "—"
+            }
+            detail={`${formatNumber(totals.generated)} new screenshots`}
+          />
+        </>
+      );
+    },
+  });
 }
 
 export function DashboardOverview({
-  dashboardStats,
+  websites,
   analytics,
 }: {
-  dashboardStats: DashboardStats;
-  /** `null` while the analytics query is still loading. */
+  websites: DashboardWebsite[];
   analytics: DashboardAnalytics | null;
 }) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <StatCard
-        label="Websites"
-        value={formatNumber(dashboardStats.total_websites)}
-      />
+      <StatCard label="Websites" value={formatNumber(websites.length)} />
       <StatCard
         label="OG images"
-        value={formatNumber(dashboardStats.total_images)}
+        value={formatNumber(
+          websites.reduce((total, website) => total + website.image_count, 0),
+        )}
         detail="Cached and ready to serve"
       />
       <TrafficStats analytics={analytics} />

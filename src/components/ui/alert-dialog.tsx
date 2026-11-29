@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
-  DialogTrigger,
   ModalDialog,
   useDialog,
 } from "@/components/ui/dialog";
@@ -15,15 +14,11 @@ import * as React from "react";
  */
 
 const AlertDialog = Dialog;
-const AlertDialogTrigger = DialogTrigger;
 
 function AlertDialogContent({
   className,
-  size = "default",
   ...props
-}: React.ComponentProps<"dialog"> & {
-  size?: "default" | "sm";
-}) {
+}: React.ComponentProps<"dialog">) {
   const { open } = useDialog();
   if (!open) return null;
 
@@ -32,11 +27,7 @@ function AlertDialogContent({
       dismissible={false}
       role="alertdialog"
       data-slot="alert-dialog-content"
-      data-size={size}
-      className={cn(
-        "group/alert-dialog-content w-full data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm",
-        className,
-      )}
+      className={cn("w-full max-w-xs sm:max-w-sm", className)}
       {...props}
     />
   );
@@ -50,7 +41,7 @@ function AlertDialogHeader({
     <div
       data-slot="alert-dialog-header"
       className={cn(
-        "grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-4 sm:group-data-[size=default]/alert-dialog-content:place-items-start sm:group-data-[size=default]/alert-dialog-content:text-left sm:group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]",
+        "grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center sm:place-items-start sm:text-left",
         className,
       )}
       {...props}
@@ -66,7 +57,7 @@ function AlertDialogFooter({
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "bg-muted/50 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t p-4 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
+        "bg-muted/50 -mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t p-4 sm:flex-row sm:justify-end",
         className,
       )}
       {...props}
@@ -109,17 +100,11 @@ function AlertDialogDescription({
 
 function AlertDialogCancel({
   variant = "outline",
-  size = "default",
   ...props
 }: React.ComponentProps<typeof Button>) {
   return (
     <DialogClose asChild>
-      <Button
-        data-slot="alert-dialog-cancel"
-        variant={variant}
-        size={size}
-        {...props}
-      />
+      <Button data-slot="alert-dialog-cancel" variant={variant} {...props} />
     </DialogClose>
   );
 }
@@ -132,5 +117,4 @@ export {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 };

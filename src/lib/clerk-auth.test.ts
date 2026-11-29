@@ -1,55 +1,52 @@
-import { describe, expect, test } from "bun:test";
-import { routeAuthFromBrowserClerk, routeAuthFromCookies } from "./clerk-auth";
+import { afterEach, describe, expect, mock, test } from "bun:test";
+import { getRouteAuth } from "./clerk-auth";
+
+const fromServer = { userId: "server_answer" };
+mock.module("@/server/route-auth", () => ({
+  fetchRouteAuth: async () => fromServer,
+}));
 
 const user = { id: "user_1" };
+const globals = globalThis as { window?: unknown; document?: unknown };
 
-describe("routeAuthFromBrowserClerk", () => {
-  test("defers to the server until Clerk has loaded", () => {
-    expect(routeAuthFromBrowserClerk(undefined)).toBeNull();
-    expect(routeAuthFromBrowserClerk({ loaded: false, user })).toBeNull();
-  });
+function inBrowser(clerk: unknown, cookie = "") {
+  globals.window = { Clerk: clerk };
+  globals.document = { cookie };
+}
 
-  test("signs in only an active session", () => {
-    expect(
-      routeAuthFromBrowserClerk({
-        loaded: true,
-        user,
-        session: { status: "active" },
-      }),
-    ).toEqual({ userId: "user_1", isAuthenticated: true });
-  });
-
-  test("treats a pending session as signed out, like the server", () => {
-    expect(
-      routeAuthFromBrowserClerk({
-        loaded: true,
-        user,
-        session: { status: "pending" },
-      }),
-    ).toEqual({ userId: null, isAuthenticated: false });
-  });
-
-  test("treats no session as signed out", () => {
-    expect(
-      routeAuthFromBrowserClerk({ loaded: true, user: null, session: null }),
-    ).toEqual({ userId: null, isAuthenticated: false });
-  });
+afterEach(() => {
+  delete globals.window;
+  delete globals.document;
 });
 
-describe("routeAuthFromCookies", () => {
-  const signedOut = { userId: null, isAuthenticated: false };
-
-  test("signs out a browser with no Clerk session cookie", () => {
-    expect(routeAuthFromCookies("")).toEqual(signedOut);
-    expect(routeAuthFromCookies("theme=dark")).toEqual(signedOut);
-    expect(routeAuthFromCookies("__client_uat=0; theme=dark")).toEqual(
-      signedOut,
-    );
+describe("getRouteAuth in the browser", () => {
+  test("signs in only an active Clerk session", async () => {
+    inBrowser({ loaded: true, user, session: { status: "active" } });
+    expect(await getRouteAuth()).toEqual({ userId: "user_1" });
   });
 
-  test("defers to the server when a session may exist", () => {
-    expect(routeAuthFromCookies("__session=abc")).toBeNull();
-    expect(routeAuthFromCookies("__client_uat_Ab12=1700000000")).toBeNull();
-    expect(routeAuthFromCookies("__clerk_db_jwt=dvb_1")).toBeNull();
+  test("treats a pending or missing session as signed out, like the server", async () => {
+    inBrowser({ loaded: true, user, session: { status: "pending" } });
+    expect(await getRouteAuth()).toEqual({ userId: null });
+    inBrowser({ loaded: true, user: null, session: null });
+    expect(await getRouteAuth()).toEqual({ userId: null });
+  });
+
+  test("signs out a browser with no Clerk session cookie before Clerk loads", async () => {
+    for (const cookie of ["", "theme=dark", "__client_uat=0; theme=dark"]) {
+      inBrowser(undefined, cookie);
+      expect(await getRouteAuth()).toEqual({ userId: null });
+    }
+  });
+
+  test("asks the server when a session may exist and Clerk hasn't loaded", async () => {
+    for (const cookie of [
+      "__session=abc",
+      "__client_uat_Ab12=1700000000",
+      "__clerk_db_jwt=dvb_1",
+    ]) {
+      inBrowser({ loaded: false, user }, cookie);
+      expect(await getRouteAuth()).toBe(fromServer);
+    }
   });
 });

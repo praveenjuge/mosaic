@@ -34,7 +34,7 @@ function acceptQualities(header: string): Map<string, number> {
  * True when the client explicitly accepts Markdown and does not clearly
  * prefer HTML. Browser Accept headers never mention Markdown.
  */
-export function prefersMarkdown(acceptHeader: string | null): boolean {
+function prefersMarkdown(acceptHeader: string | null): boolean {
   if (!acceptHeader) return false;
 
   const q = acceptQualities(acceptHeader);
@@ -52,7 +52,7 @@ export function prefersMarkdown(acceptHeader: string | null): boolean {
  * full wildcard with a non-zero quality. A text wildcard alone is not enough
  * for that handler. A missing header accepts anything.
  */
-export function acceptsHtml(acceptHeader: string | null): boolean {
+function acceptsHtml(acceptHeader: string | null): boolean {
   if (!acceptHeader) return true;
 
   const q = acceptQualities(acceptHeader);
@@ -133,7 +133,7 @@ function problem(
 export function negotiateResponse(
   request: Request,
   markdownPages: Record<string, string>,
-  siteOrigin = new URL(request.url).origin,
+  siteOrigin: string,
 ): Response | null {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
 

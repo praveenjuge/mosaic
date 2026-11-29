@@ -1,4 +1,4 @@
-import { publicEnv } from "@/lib/env";
+import { siteUrl } from "@/lib/url";
 import { createFileRoute } from "@tanstack/react-router";
 
 /** Lists every public content page: the home page, help center, and legal. */
@@ -7,11 +7,9 @@ async function sitemap(): Promise<Response> {
   const { default: markdownPages } =
     await import("virtual:mosaic-content/markdownPages");
   const entries = Object.keys(markdownPages).map((path) => {
-    const loc = new URL(path.slice(1), publicEnv.siteUrl).href;
-    return `  <url><loc>${loc.replaceAll("&", "&amp;")}</loc></url>`;
+    const loc = siteUrl(path).replaceAll("&", "&amp;");
+    return `  <url><loc>${loc}</loc></url>`;
   });
-  // Sitemap XML from build-time content paths, not HTML from request input.
-  // eslint-disable-next-line xss/no-mixed-html
   return new Response(
     [
       '<?xml version="1.0" encoding="UTF-8"?>',

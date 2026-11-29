@@ -27,7 +27,7 @@ function Dashboard({
         </p>
       </header>
       <DashboardOverview
-        dashboardStats={dashboardStats}
+        websites={dashboardStats.websites}
         analytics={analytics}
       />
       <div className="grid gap-4 lg:grid-cols-3">
@@ -35,7 +35,7 @@ function Dashboard({
         <DashboardUsage budget={dashboardStats.budget} />
       </div>
       <DashboardWebsitesTable
-        dashboardStats={dashboardStats}
+        websites={dashboardStats.websites}
         analytics={analytics}
       />
       <div className="grid gap-4 lg:grid-cols-3">
@@ -59,7 +59,6 @@ function websitesKey(stats: DashboardStats): string {
 
 type RetainedAnalytics = { key: string; analytics: DashboardAnalytics };
 
-/** Hands each resolved analytics result, with the websites it covers, up. */
 function ReportAnalytics({
   analytics,
   websites,
@@ -95,7 +94,7 @@ export default function DashboardPage({
   return (
     <>
       <Toaster />
-      {dashboardStats.total_websites ? (
+      {dashboardStats.websites.length ? (
         <>
           <Dashboard dashboardStats={dashboardStats} analytics={analytics} />
           <Await promise={dashboardAnalytics} fallback={null}>

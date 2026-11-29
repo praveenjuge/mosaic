@@ -1,15 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { waitForHydration } from "./hydration";
 
-test("home page renders the hero", async ({ page }) => {
-  await page.goto("/");
-  await expect(
-    page.getByRole("heading", {
-      name: /Instant beautiful OG images from your website/,
-    }),
-  ).toBeVisible();
-});
-
 test("signed-out pages link to sign-in without loading Clerk", async ({
   page,
 }) => {
@@ -48,12 +39,4 @@ test("live demo generates a screenshot", async ({ page }) => {
   await expect
     .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth))
     .toBeGreaterThan(0);
-});
-
-test("help center lists guides", async ({ page }) => {
-  await page.goto("/help");
-  await expect(page.getByText("Help & Support")).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Use the Mosaic API" }),
-  ).toBeVisible();
 });

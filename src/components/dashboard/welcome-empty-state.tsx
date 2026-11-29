@@ -1,6 +1,4 @@
-import { useWebsiteActions } from "@/components/dashboard/use-website-actions";
-import { WebsiteUrlForm } from "@/components/dashboard/website-url-form";
-import { useTransition } from "react";
+import { AddWebsiteForm } from "./add-website-form";
 
 const steps = [
   "Add your website's hostname below.",
@@ -9,15 +7,6 @@ const steps = [
 ];
 
 export default function WelcomeEmptyState() {
-  const [isSubmitting, startSubmitting] = useTransition();
-  const { addWebsite } = useWebsiteActions();
-
-  const handleSubmit = (url: string) => {
-    startSubmitting(async () => {
-      await addWebsite(url);
-    });
-  };
-
   return (
     <div className="flex min-h-[60vh] items-center justify-center">
       <div className="bg-card w-full max-w-md rounded-2xl border p-6 shadow-sm md:p-8">
@@ -42,11 +31,7 @@ export default function WelcomeEmptyState() {
           ))}
         </ol>
         <div className="mt-6 border-t pt-6">
-          <WebsiteUrlForm
-            isSubmitting={isSubmitting}
-            onSubmit={handleSubmit}
-            submitLabel="Add Website & Generate OG Images"
-          />
+          <AddWebsiteForm submitLabel="Add Website & Generate OG Images" />
         </div>
       </div>
     </div>

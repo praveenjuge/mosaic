@@ -1,7 +1,9 @@
 import { useClerkAppearance } from "@/components/auth/use-clerk-appearance";
+import { containerClass } from "@/components/container";
 import Logo from "@/components/logo";
 import { sanitizeRedirectPath, signInPath, signUpPath } from "@/lib/clerk-auth";
 import { loadClerkUI } from "@/lib/clerk-ui";
+import { cn } from "@/lib/utils";
 import { SignIn, SignUp } from "@clerk/tanstack-react-start";
 import { Link } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
@@ -22,7 +24,9 @@ function AuthPageShell({ children }: { children: ReactNode }) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-96 max-w-3xl bg-[radial-gradient(closest-side,var(--brand-muted),transparent)]"
       />
-      <header className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 md:px-6">
+      <header
+        className={cn(containerClass, "flex h-14 items-center justify-between")}
+      >
         <Logo />
         <Link
           to="/"
@@ -39,7 +43,6 @@ function AuthPageShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Clerk's sign-in or sign-up form, which returns to `redirectUrl` after. */
 export function AuthPage({
   form,
   redirectUrl,
@@ -48,12 +51,10 @@ export function AuthPage({
   redirectUrl?: string;
 }) {
   const appearance = useClerkAppearance();
-  const target = sanitizeRedirectPath(redirectUrl);
   const props = {
     appearance,
     routing: "path" as const,
-    fallbackRedirectUrl: target,
-    forceRedirectUrl: target,
+    forceRedirectUrl: sanitizeRedirectPath(redirectUrl),
   };
   return (
     <AuthPageShell>

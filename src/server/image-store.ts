@@ -6,8 +6,7 @@
  *
  * Each screenshot of a page gets a new key,
  * `global/<sha256(pageUrl)>-<version>.jpeg`, so the content at a key never
- * changes and `/i/<key>` can be cached for good. Migration 0006 deleted the
- * rows of keys from before versioning, which `/i/*` no longer serves.
+ * changes and `/i/<key>` can be cached for good.
  */
 
 import { GLOBAL_IMAGE_TTL_MS } from "@/lib/constants";
@@ -15,21 +14,24 @@ import type { D1Queryable } from "@/server/db";
 
 const IMAGE_KEY = /^global\/([0-9a-f]{64})-[0-9a-z]+\.jpeg$/;
 
-export function buildImageKey(pageHash: string, version: number): string {
-  return `global/${pageHash}-${version.toString(36)}.jpeg`;
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+/** A key no earlier screenshot of the page has used. */
+export async function newImageKey(pageUrl: string): Promise<string> {
+  return `global/${await sha256Hex(pageUrl)}-${Date.now().toString(36)}.jpeg`;
 }
 
 /** The page hash of an image key, or `null` for keys Mosaic doesn't create. */
 export function parseImageKey(key: string): string | null {
   return IMAGE_KEY.exec(key)?.[1] ?? null;
-}
-
-/**
- * The inclusive key range holding every image of one page: every
- * `global/<hash>-…` key sorts below `global/<hash>.` because "-" < ".".
- */
-export function imageKeyRange(pageHash: string): [string, string] {
-  return [`global/${pageHash}-`, `global/${pageHash}.`];
 }
 
 type GlobalImage = {
@@ -66,10 +68,13 @@ export function findGlobalImage(
   return findGlobalImageStatement(db, pageUrl).first<GlobalImage>();
 }
 
-/** The current image key of the page whose images fall in `keyRange`. */
-export async function findImageKeyInRange(
+/**
+ * The current image key of the page with this hash. Every
+ * `global/<hash>-…` key sorts below `global/<hash>.` because "-" < ".".
+ */
+export async function findCurrentImageKey(
   db: D1Queryable,
-  [low, high]: [string, string],
+  pageHash: string,
 ): Promise<string | null> {
   const row = await db
     .prepare(
@@ -77,7 +82,7 @@ export async function findImageKeyInRange(
        WHERE key >= ? AND key <= ?
        LIMIT 1`,
     )
-    .bind(low, high)
+    .bind(`global/${pageHash}-`, `global/${pageHash}.`)
     .first<{ key: string }>();
   return row?.key ?? null;
 }

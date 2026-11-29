@@ -1,4 +1,5 @@
-import { publicEnv } from "@/lib/env";
+import { authenticatedHomePath } from "@/lib/clerk-auth";
+import { siteUrl } from "@/lib/url";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/robots.txt")({
@@ -6,7 +7,7 @@ export const Route = createFileRoute("/robots.txt")({
     handlers: {
       GET: async () =>
         new Response(
-          `User-agent: *\nAllow: /\nDisallow: /dashboard\nSitemap: ${publicEnv.siteUrl}sitemap.xml\nHost: ${publicEnv.siteUrl}\n`,
+          `User-agent: *\nAllow: /\nDisallow: ${authenticatedHomePath}\nSitemap: ${siteUrl("sitemap.xml")}\nHost: ${siteUrl()}\n`,
           {
             headers: {
               "Content-Type": "text/plain; charset=utf-8",

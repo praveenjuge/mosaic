@@ -1,6 +1,8 @@
 import { inlineLinkClass } from "@/components/inline-link";
+import { contentLinks } from "@/lib/content";
+import { formatNumber } from "@/lib/format";
 import type { BudgetUsage, DashboardBudget } from "@/lib/types";
-import { cn, formatNumber } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { DashboardPanel } from "./dashboard-panel";
 
@@ -72,11 +74,7 @@ export function DashboardUsage({ budget }: { budget: DashboardBudget }) {
         />
         <p className="text-muted-foreground mt-auto border-t pt-4 text-xs">
           Cached images never count.{" "}
-          <Link
-            to="/help/$slug"
-            params={{ slug: "understanding-usage-limits" }}
-            className={inlineLinkClass}
-          >
+          <Link {...contentLinks.usageLimits} className={inlineLinkClass}>
             How limits work
           </Link>
         </p>

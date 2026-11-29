@@ -1,5 +1,7 @@
-import { describe, expect, test } from "bun:test";
-import { formatBytes, formatDate, formatRelativeTime } from "./utils";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
+import { formatBytes, formatDate, formatRelativeTime } from "./format";
+
+afterEach(() => setSystemTime());
 
 describe("date formatting", () => {
   test("uses the same timezone during SSR and browser hydration", () => {
@@ -8,10 +10,11 @@ describe("date formatting", () => {
 
   test("formats recent times relative to now", () => {
     const now = 1_788_000_000_000;
-    expect(formatRelativeTime(now - 10_000, now)).toBe("just now");
-    expect(formatRelativeTime(now - 5 * 60_000, now)).toBe("5m ago");
-    expect(formatRelativeTime(now - 3 * 3_600_000, now)).toBe("3h ago");
-    expect(formatRelativeTime(now - 12 * 86_400_000, now)).toBe("12d ago");
+    setSystemTime(new Date(now));
+    expect(formatRelativeTime(now - 10_000)).toBe("just now");
+    expect(formatRelativeTime(now - 5 * 60_000)).toBe("5m ago");
+    expect(formatRelativeTime(now - 3 * 3_600_000)).toBe("3h ago");
+    expect(formatRelativeTime(now - 12 * 86_400_000)).toBe("12d ago");
   });
 });
 

@@ -1,4 +1,3 @@
-import type { Site } from "@/lib/types";
 import {
   regeneratePage,
   regenerateSite,
@@ -26,18 +25,17 @@ function publicHostname(value: string): string {
 export const addSite = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ url_base: urlInput }))
-  .handler(async ({ context, data }): Promise<Site> => {
+  .handler(async ({ context, data }): Promise<void> => {
     // The unique (user_id, url_base) index turns a duplicate into no row.
     const site = await env.DB.prepare(
       `INSERT INTO sites (user_id, url_base) VALUES (?, ?)
          ON CONFLICT DO NOTHING
-         RETURNING *`,
+         RETURNING url_base`,
     )
       .bind(context.userId, publicHostname(data.url_base))
-      .first<Site>();
+      .first<{ url_base: string }>();
     if (!site) throw new Error(DUPLICATE_SITE);
-    siteSaved(site.url_base, getRequest().url, context.userId);
-    return site;
+    siteSaved(site.url_base, context.userId, getRequest().url);
   });
 
 export const deleteSite = createServerFn({ method: "POST" })
@@ -71,5 +69,5 @@ export const regeneratePageImage = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ pageUrl: urlInput }))
   .handler(({ context, data }): Promise<GenerationResult> =>
-    regeneratePage(data.pageUrl, getRequest().url, context.userId),
+    regeneratePage(data.pageUrl, context.userId, getRequest().url),
   );

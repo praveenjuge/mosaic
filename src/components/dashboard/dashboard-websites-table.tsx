@@ -11,45 +11,44 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatNumber } from "@/lib/format";
 import {
   ANALYTICS_DAYS,
+  matchAnalytics,
   totalRequests,
   type DashboardAnalytics,
-  type TrafficCounts,
 } from "@/lib/site-analytics";
-import type { DashboardStats } from "@/lib/types";
-import { formatNumber } from "@/lib/utils";
+import type { DashboardWebsite } from "@/lib/types";
 import { Code } from "vadivam-react";
 import { DashboardPanel } from "./dashboard-panel";
 
-type SiteCounts = Map<string, TrafficCounts> | "loading" | "unavailable";
-
-function siteCounts(analytics: DashboardAnalytics | null): SiteCounts {
-  if (!analytics) return "loading";
-  if (!analytics.available) return "unavailable";
-  return new Map(Object.entries(analytics.sites));
-}
-
 function Requests({
-  sites,
+  analytics,
   hostname,
 }: {
-  sites: SiteCounts;
+  analytics: DashboardAnalytics | null;
   hostname: string;
 }) {
-  if (sites === "loading") return <Skeleton className="h-4 w-10" />;
-  if (sites === "unavailable")
-    return <span className="text-muted-foreground">—</span>;
-  const counts = sites.get(hostname);
-  return <>{formatNumber(counts ? totalRequests(counts) : 0)}</>;
+  return matchAnalytics(analytics, {
+    loading: () => <Skeleton className="h-4 w-10" />,
+    unavailable: () => <span className="text-muted-foreground">—</span>,
+    // `hasOwn`, so a hostname can never match an inherited property.
+    ready: ({ sites }) => (
+      <>
+        {formatNumber(
+          Object.hasOwn(sites, hostname) ? totalRequests(sites[hostname]) : 0,
+        )}
+      </>
+    ),
+  });
 }
 
 function WebsiteRow({
   website,
-  sites,
+  analytics,
 }: {
-  website: DashboardStats["websites"][number];
-  sites: SiteCounts;
+  website: DashboardWebsite;
+  analytics: DashboardAnalytics | null;
 }) {
   const fullUrl = `https://${website.url_base}`;
   const faviconUrl = `https://www.google.com/s2/favicons?domain=${fullUrl}&sz=64`;
@@ -81,7 +80,7 @@ function WebsiteRow({
         {formatNumber(website.image_count)}
       </TableCell>
       <TableCell className="hidden tabular-nums md:table-cell">
-        <Requests sites={sites} hostname={website.url_base} />
+        <Requests analytics={analytics} hostname={website.url_base} />
       </TableCell>
       <TableCell className="text-muted-foreground hidden lg:table-cell">
         {website.last_generated_at ? (
@@ -113,13 +112,12 @@ function WebsiteRow({
 }
 
 export function DashboardWebsitesTable({
-  dashboardStats,
+  websites,
   analytics,
 }: {
-  dashboardStats: DashboardStats;
+  websites: DashboardWebsite[];
   analytics: DashboardAnalytics | null;
 }) {
-  const sites = siteCounts(analytics);
   return (
     <DashboardPanel
       title="Websites"
@@ -143,8 +141,12 @@ export function DashboardWebsitesTable({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {dashboardStats.websites.map((website) => (
-            <WebsiteRow key={website.id} website={website} sites={sites} />
+          {websites.map((website) => (
+            <WebsiteRow
+              key={website.id}
+              website={website}
+              analytics={analytics}
+            />
           ))}
         </TableBody>
       </Table>

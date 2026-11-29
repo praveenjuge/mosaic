@@ -1,4 +1,4 @@
-import { DAY_MS } from "@/lib/utils";
+import { DAY_MS } from "@/lib/time";
 
 export const author_name = "Praveen Juge";
 export const support_email = "hello@praveenjuge.com";
@@ -13,6 +13,5 @@ export const website_description =
 export const OG_IMAGE_SIZE = { width: 1560, height: 819 } as const;
 export const OG_IMAGE_SIZE_LABEL = `${OG_IMAGE_SIZE.width}×${OG_IMAGE_SIZE.height}`;
 
-/** Shared images are regenerated after this many days. */
 export const GLOBAL_IMAGE_TTL_DAYS = 30;
 export const GLOBAL_IMAGE_TTL_MS = GLOBAL_IMAGE_TTL_DAYS * DAY_MS;

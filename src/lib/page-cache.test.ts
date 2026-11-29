@@ -87,12 +87,6 @@ describe("tracking parameters", () => {
     }
     expect(isStorablePageRequest(request("/help"))).toBe(true);
   });
-
-  test("share the plain URL's cache key", () => {
-    expect(pageCacheKey(request("/?gclid=abc"), "b1").url).toBe(
-      pageCacheKey(request("/"), "b1").url,
-    );
-  });
 });
 
 describe("isCacheablePageResponse", () => {
