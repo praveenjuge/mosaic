@@ -46,5 +46,10 @@ test("openapi.json describes the /use endpoint", async ({ request }) => {
   expect(response.ok()).toBe(true);
   const spec = await response.json();
   expect(spec.openapi).toMatch(/^3\./);
-  expect(spec.paths["/use"]?.get).toBeTruthy();
+  const operation = spec.paths["/use"]?.get;
+  expect(typeof operation).toBe("object");
+  expect(operation.operationId).toBe("getOpenGraphImage");
+  expect(Object.keys(operation.responses ?? {})).toEqual(
+    expect.arrayContaining(["200", "307", "400", "404", "429", "503", "500"]),
+  );
 });
