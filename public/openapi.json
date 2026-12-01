@@ -207,7 +207,13 @@
             "description": "Set when the live screenshot was skipped and an example image is shown."
           }
         },
-        "required": ["normalizedUrl", "title", "description", "image", "imageUrl"]
+        "required": [
+          "normalizedUrl",
+          "title",
+          "description",
+          "image",
+          "imageUrl"
+        ]
       },
       "Error": {
         "type": "object",
