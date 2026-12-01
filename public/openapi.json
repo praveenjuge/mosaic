@@ -48,7 +48,7 @@
         ],
         "responses": {
           "307": {
-            "description": "Redirect to the page's OG image at `/i/<key>`, or to a placeholder image when generation is busy or fails.",
+            "description": "Redirect to the page's OG image at `/i/<key>`, or to a placeholder image when generation fails or a limit is reached.",
             "headers": {
               "Location": {
                 "schema": {
@@ -197,7 +197,7 @@
           },
           "imageUrl": {
             "type": ["string", "null"],
-            "description": "Inline JPEG data URL of the screenshot; null with `error` when the screenshot failed."
+            "description": "Inline JPEG data URL of the screenshot; an absolute example-image URL when the live screenshot was skipped (see `notice`); null with `error` when the screenshot failed."
           },
           "error": {
             "type": "string"
