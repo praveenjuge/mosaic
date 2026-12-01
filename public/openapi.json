@@ -1,0 +1,223 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Mosaic API",
+    "description": "Mosaic turns a screenshot of a web page into its Open Graph image. Add your website's hostname in the dashboard, then point the page's og:image meta tag at the /use endpoint. No API key is needed.",
+    "version": "1.0.0",
+    "contact": {
+      "email": "hello@praveenjuge.com"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://github.com/praveenjuge/mosaic/blob/main/LICENSE"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://mosaic.praveenjuge.com"
+    }
+  ],
+  "paths": {
+    "/use": {
+      "get": {
+        "operationId": "getOpenGraphImage",
+        "summary": "Get a page's Open Graph image",
+        "description": "The first request for a page screenshots it, stores the image, and redirects to it. Later requests redirect to the cached image, and images regenerate automatically after 30 days. Only hostnames added in the dashboard are served. Any origin may read this endpoint.",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": "URL of the page to screenshot, URL-encoded. The page's hostname must be added to Mosaic first.",
+            "example": "https://example.com/blog/post"
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["demo"]
+            },
+            "description": "With `demo`, answers a JSON preview with the page's metadata and an inline screenshot instead of redirecting."
+          }
+        ],
+        "responses": {
+          "307": {
+            "description": "Redirect to the page's OG image at `/i/<key>`, or to a placeholder image when generation is busy or fails.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Demo preview (`mode=demo`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The `url` parameter is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The page's hostname has not been added to Mosaic.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many demo requests.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "This image is already being generated; retry shortly.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/i/{key}": {
+      "get": {
+        "operationId": "getImage",
+        "summary": "Serve a generated OG image",
+        "description": "Image URLs come from the /use redirect; keys are immutable. A key replaced by a newer screenshot redirects to the current one.",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Image key from the /use redirect, such as `global/<hash>-<version>.jpeg`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The OG image.",
+            "content": {
+              "image/jpeg": {}
+            }
+          },
+          "307": {
+            "description": "Redirect to the current image for the page.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No image exists for this key."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DemoPreview": {
+        "type": "object",
+        "properties": {
+          "normalizedUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string",
+            "description": "The page's own og:image, or an empty string."
+          },
+          "imageUrl": {
+            "type": ["string", "null"],
+            "description": "Inline JPEG data URL of the screenshot; null with `error` when the screenshot failed."
+          },
+          "error": {
+            "type": "string"
+          },
+          "notice": {
+            "type": "string",
+            "description": "Set when the live screenshot was skipped and an example image is shown."
+          }
+        },
+        "required": ["normalizedUrl", "title", "description", "image", "imageUrl"]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": ["error"]
+      }
+    }
+  }
+}
