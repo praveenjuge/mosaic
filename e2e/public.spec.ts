@@ -40,3 +40,16 @@ test("live demo generates a screenshot", async ({ page }) => {
     .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth))
     .toBeGreaterThan(0);
 });
+
+test("openapi.json describes the /use endpoint", async ({ request }) => {
+  const response = await request.get("/openapi.json");
+  expect(response.ok()).toBe(true);
+  const spec = await response.json();
+  expect(spec.openapi).toMatch(/^3\./);
+  const operation = spec.paths["/use"]?.get;
+  expect(typeof operation).toBe("object");
+  expect(operation.operationId).toBe("getOpenGraphImage");
+  expect(Object.keys(operation.responses ?? {})).toEqual(
+    expect.arrayContaining(["200", "307", "400", "404", "429", "503", "500"]),
+  );
+});

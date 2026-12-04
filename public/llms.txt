@@ -19,6 +19,7 @@ How it works:
 
 - [Add Your Website to Mosaic](https://mosaic.praveenjuge.com/help/add-your-website-to-mosaic): Add your site in the dashboard and copy its OG image link.
 - [Use the Mosaic API](https://mosaic.praveenjuge.com/help/use-the-mosaic-api): The `/use` endpoint and its responses.
+- [OpenAPI spec](https://mosaic.praveenjuge.com/openapi.json): Machine-readable description of the /use endpoint.
 - [Understanding Usage Limits](https://mosaic.praveenjuge.com/help/understanding-usage-limits): Daily screenshot limits and what happens when one is reached.
 - [How Mosaic Refreshes OG Images](https://mosaic.praveenjuge.com/help/refresh-og-images-for-a-website): Automatic 30-day refresh, and regenerating a page or website now.
 - [Delete a Website from Mosaic](https://mosaic.praveenjuge.com/help/delete-a-website-from-mosaic): Remove a website and what happens to its images.
