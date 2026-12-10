@@ -85,17 +85,17 @@ describe("rate limit headers", () => {
   test("advertise each kind's daily client budget", () => {
     const { production, demo } = DAILY_GENERATION_LIMITS;
     expect(dailyBudgetHeaders("production")).toEqual({
-      "RateLimit-Policy": `"${production.client};w=86400"`,
+      "RateLimit-Policy": `"daily";q=${production.client};w=86400`,
     });
     expect(dailyBudgetHeaders("demo")["RateLimit-Policy"]).toBe(
-      `"${demo.client};w=86400"`,
+      `"daily";q=${demo.client};w=86400`,
     );
   });
 
   test("say no budget remains and when it resets", () => {
     const { client } = DAILY_GENERATION_LIMITS.production;
     expect(limitReachedHeaders("production", 90)).toEqual({
-      "RateLimit-Policy": `"${client};w=86400"`,
+      "RateLimit-Policy": `"daily";q=${client};w=86400`,
       "RateLimit-Remaining": "0",
       "RateLimit-Reset": "90",
       "Retry-After": "90",
