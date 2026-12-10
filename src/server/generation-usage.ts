@@ -38,7 +38,9 @@ export function dailyBudgetHeaders(
   kind: GenerationKind,
 ): Record<string, string> {
   const limit = DAILY_GENERATION_LIMITS[kind].client;
-  return { "RateLimit-Policy": `"${limit};w=${DAY_MS / 1000}"` };
+  // RFC 9443 fields: the quota and window are parameters of the policy, not
+  // part of its quoted name.
+  return { "RateLimit-Policy": `"daily";q=${limit};w=${DAY_MS / 1000}` };
 }
 
 /** Seconds until the daily budgets reset, as `RateLimit-Reset` counts down. */
