@@ -27,6 +27,7 @@ import {
   limitReachedHeaders,
   requestClientKey,
   secondsUntilDailyReset,
+  type GenerationKind,
 } from "@/server/generation-usage";
 import {
   findGlobalImage,
@@ -127,7 +128,7 @@ async function handleDemoRequest(
           "Live screenshot capacity is currently busy. Showing an example image.",
       } satisfies DemoPreview,
       200,
-      noStore,
+      { ...noStore, ...limitReachedHeaders("demo", secondsUntilDailyReset()) },
     );
   }
 
@@ -186,10 +187,11 @@ async function waitForFirstImage(pageUrl: string): Promise<string | null> {
   return null;
 }
 
-function unregistered(): Response {
+function unregistered(kind: GenerationKind): Response {
   return json(
     { error: "Website must be added to Mosaic before generating OG images" },
     404,
+    dailyBudgetHeaders(kind),
   );
 }
 
@@ -205,7 +207,7 @@ async function handleProductionRequest(
   const remembered = await recallUseAnswer(requestOrigin, target);
   if (remembered?.kind === "unregistered") {
     record("unregistered");
-    return unregistered();
+    return unregistered("production");
   }
   if (remembered?.kind === "fresh") {
     record("cache_hit");
@@ -224,7 +226,7 @@ async function handleProductionRequest(
   if (!isAssociated) {
     record("unregistered");
     rememberUnregistered(requestOrigin, hostname);
-    return unregistered();
+    return unregistered("production");
   }
 
   if (image) {
@@ -272,28 +274,36 @@ async function handleProductionRequest(
 }
 
 export async function handleUseRequest(request: Request): Promise<Response> {
+  const { searchParams } = new URL(request.url);
+  const mode = searchParams.get("mode");
+  // Every answer names the budget, including the ones that never reach a
+  // screenshot.
+  const budget = dailyBudgetHeaders(mode === "demo" ? "demo" : "production");
   try {
-    const { searchParams } = new URL(request.url);
     const rawUrl = searchParams.get("url");
     if (!rawUrl) {
-      return json({ error: "URL parameter is required" }, 400);
+      return json({ error: "URL parameter is required" }, 400, budget);
     }
 
     // A captured page can redirect the browser back to /use. The renderer's
     // deny-only marker stops recursion without restricting ordinary browsers
     // and social crawlers.
     if (isMosaicRendererRequest(request)) {
-      return json({ error: "Recursive screenshot request blocked." }, 400);
+      return json(
+        { error: "Recursive screenshot request blocked." },
+        400,
+        budget,
+      );
     }
 
     const target = resolveTarget(rawUrl, request.url);
-    if ("error" in target) return json({ error: target.error }, 400);
+    if ("error" in target) return json({ error: target.error }, 400, budget);
 
-    return await (searchParams.get("mode") === "demo"
+    return await (mode === "demo"
       ? handleDemoRequest(request, target)
       : handleProductionRequest(request, target));
   } catch (error) {
     console.error("[USE] Unhandled error:", error);
-    return json({ error: "Internal server error" }, 500);
+    return json({ error: "Internal server error" }, 500, budget);
   }
 }
