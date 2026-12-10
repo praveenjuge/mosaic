@@ -57,7 +57,7 @@
                 }
               },
               "RateLimit-Policy": {
-                "description": "The client's daily screenshot budget, as an RFC 9443 policy such as `\"50;w=86400\"`.",
+                "description": "The client's daily screenshot budget, as an RFC 9443 policy such as `\"daily\";q=50;w=86400`.",
                 "schema": {
                   "type": "string"
                 }
@@ -116,7 +116,7 @@
             "description": "Too many demo requests.",
             "headers": {
               "RateLimit-Policy": {
-                "description": "The demo's daily screenshot budget, as an RFC 9443 policy such as `\"10;w=86400\"`.",
+                "description": "The demo's daily screenshot budget, as an RFC 9443 policy such as `\"daily\";q=10;w=86400`.",
                 "schema": {
                   "type": "string"
                 }
