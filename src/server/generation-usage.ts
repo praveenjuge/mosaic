@@ -28,6 +28,37 @@ export function requestClientKey(request: Request): string {
   return request.headers.get("CF-Connecting-IP") ?? "unknown";
 }
 
+/**
+ * The `RateLimit-*` fields (RFC 9443) that advertise a client's daily
+ * screenshot budget, so an agent can back off before it runs into the
+ * fallback image. The per-minute request limit lives in `wrangler.jsonc`,
+ * which this code cannot read; a 429 carries `Retry-After` for it instead.
+ */
+export function dailyBudgetHeaders(
+  kind: GenerationKind,
+): Record<string, string> {
+  const limit = DAILY_GENERATION_LIMITS[kind].client;
+  return { "RateLimit-Policy": `"${limit};w=${DAY_MS / 1000}"` };
+}
+
+/** Seconds until the daily budgets reset, as `RateLimit-Reset` counts down. */
+export function secondsUntilDailyReset(now = Date.now()): number {
+  return Math.max(1, Math.ceil((utcDayStart(now) + DAY_MS - now) / 1000));
+}
+
+/** Headers for a request a limit refused or answered with the fallback image. */
+export function limitReachedHeaders(
+  kind: GenerationKind,
+  retryAfterSeconds: number,
+): Record<string, string> {
+  return {
+    ...dailyBudgetHeaders(kind),
+    "RateLimit-Remaining": "0",
+    "RateLimit-Reset": String(retryAfterSeconds),
+    "Retry-After": String(retryAfterSeconds),
+  };
+}
+
 /** The client for screenshots a signed-in user starts from the dashboard. */
 export function userClientKey(userId: string): string {
   return `user:${userId}`;
