@@ -28,11 +28,11 @@ Errors are JSON with an `error` message.
 
 ## Rate limits
 
-- 30 requests a minute per client IP.
+- 30 requests a minute per client IP that start a new screenshot. A page
+  that already has an image answers without that limit.
 - 50 fresh screenshots a day per client IP, and 500 a day across the service.
-  Requests that reuse an image already stored don't count.
 - The home page demo: 5 requests a minute and 10 screenshots a day.
 
-Every response carries `RateLimit-Policy` for the daily budget. When a limit
+Every answer carries `RateLimit-Policy` for the daily budget. When a limit
 is what sent the placeholder image, `RateLimit-Remaining` is `0` and
 `Retry-After` says how many seconds to wait.
