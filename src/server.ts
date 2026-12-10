@@ -21,6 +21,9 @@ const publicCorsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
+  // The limits are only useful to a browser client that can read them.
+  "Access-Control-Expose-Headers":
+    "RateLimit-Policy, RateLimit-Remaining, RateLimit-Reset, Retry-After",
 };
 
 function withPublicHeaders(response: Response): Response {
