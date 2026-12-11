@@ -515,6 +515,7 @@ describe("/use answers and guards", () => {
       redirect: "manual",
     });
     assert.equal(first.status, 307);
+    assert.equal(first.headers.get("ratelimit-policy"), `"daily";q=50;w=86400`);
     await sleep(300);
 
     // With the D1 row gone, only the cached answer can name the image.
@@ -567,6 +568,7 @@ describe("/use answers and guards", () => {
   test("answers HEAD like GET and refuses other methods", async () => {
     const head = await server.fetch("/use", { method: "HEAD" });
     assert.equal(head.status, 400);
+    assert.equal(head.headers.get("ratelimit-policy"), `"daily";q=50;w=86400`);
     assert.equal(await head.text(), "");
 
     const post = await server.fetch(`/use?url=https://${testHost()}/`, {
@@ -609,6 +611,12 @@ describe("/use answers and guards", () => {
     );
     const body = (await response.json()) as { notice?: string };
     assert.match(body.notice ?? "", /capacity is currently busy/);
+    assert.equal(
+      response.headers.get("ratelimit-policy"),
+      `"daily";q=10;w=86400`,
+    );
+    assert.equal(response.headers.get("ratelimit-remaining"), "0");
+    assert.match(response.headers.get("retry-after") ?? "", /^\d+$/);
     assert.equal(await budgetCount("demo-client"), 10);
     assert.equal(await budgetCount("demo-global"), null);
   });

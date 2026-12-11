@@ -22,7 +22,13 @@ import {
   resolveTarget,
   type Target,
 } from "@/server/generation";
-import { requestClientKey } from "@/server/generation-usage";
+import {
+  dailyBudgetHeaders,
+  limitReachedHeaders,
+  requestClientKey,
+  secondsUntilDailyReset,
+  type GenerationKind,
+} from "@/server/generation-usage";
 import {
   findGlobalImage,
   findGlobalImageOrLock,
@@ -55,10 +61,17 @@ function json(
  * Redirect to the current service-owned image. D1 controls automatic renewal,
  * so this response is not cached independently of the global image record.
  */
-function redirect(location: string): Response {
+function redirect(
+  location: string,
+  extraHeaders?: Record<string, string>,
+): Response {
   return new Response(null, {
     status: 307,
-    headers: { Location: location, "Cache-Control": NO_STORE },
+    headers: {
+      Location: location,
+      "Cache-Control": NO_STORE,
+      ...extraHeaders,
+    },
   });
 }
 
@@ -85,7 +98,10 @@ async function handleDemoRequest(
   request: Request,
   target: Target,
 ): Promise<Response> {
-  const noStore = { "Cache-Control": NO_STORE };
+  const noStore = {
+    "Cache-Control": NO_STORE,
+    ...dailyBudgetHeaders("demo"),
+  };
   const client = requestClientKey(request);
 
   const rateLimit = await env.DEMO_RATE_LIMITER.limit({ key: client });
@@ -95,7 +111,7 @@ async function handleDemoRequest(
         error: "Too many demo requests. Please try again in a minute.",
       } satisfies DemoResponse,
       429,
-      { "Retry-After": "60" },
+      limitReachedHeaders("demo", 60),
     );
   }
 
@@ -112,7 +128,7 @@ async function handleDemoRequest(
           "Live screenshot capacity is currently busy. Showing an example image.",
       } satisfies DemoPreview,
       200,
-      noStore,
+      { ...noStore, ...limitReachedHeaders("demo", secondsUntilDailyReset()) },
     );
   }
 
@@ -171,10 +187,11 @@ async function waitForFirstImage(pageUrl: string): Promise<string | null> {
   return null;
 }
 
-function unregistered(): Response {
+function unregistered(kind: GenerationKind): Response {
   return json(
     { error: "Website must be added to Mosaic before generating OG images" },
     404,
+    dailyBudgetHeaders(kind),
   );
 }
 
@@ -183,17 +200,18 @@ async function handleProductionRequest(
   target: Target,
 ): Promise<Response> {
   const { pageUrl, hostname, requestOrigin } = target;
+  const budget = dailyBudgetHeaders("production");
   const record = (outcome: "cache_hit" | "stale_hit" | "unregistered") =>
     recordGenerationEvent({ outcome, hostname, pageUrl });
 
   const remembered = await recallUseAnswer(requestOrigin, target);
   if (remembered?.kind === "unregistered") {
     record("unregistered");
-    return unregistered();
+    return unregistered("production");
   }
   if (remembered?.kind === "fresh") {
     record("cache_hit");
-    return redirect(publicImageUrl(remembered.key, requestOrigin));
+    return redirect(publicImageUrl(remembered.key, requestOrigin), budget);
   }
 
   // A session lets these lookups hit the nearest D1 read replica. Later
@@ -208,7 +226,7 @@ async function handleProductionRequest(
   if (!isAssociated) {
     record("unregistered");
     rememberUnregistered(requestOrigin, hostname);
-    return unregistered();
+    return unregistered("production");
   }
 
   if (image) {
@@ -222,48 +240,70 @@ async function handleProductionRequest(
       // The generation lock dedupes concurrent refreshes of one page.
       waitUntil(generateImage(db, target, requestClientKey(request)));
     }
-    return redirect(publicImageUrl(image.key, requestOrigin));
+    return redirect(publicImageUrl(image.key, requestOrigin), budget);
   }
 
   const result = await generateImage(db, target, requestClientKey(request));
   if (result.status === "ready") {
-    return redirect(publicImageUrl(result.key, requestOrigin));
+    return redirect(publicImageUrl(result.key, requestOrigin), budget);
   }
   if (result.status === "locked") {
     const key = await waitForFirstImage(pageUrl);
-    if (key) return redirect(publicImageUrl(key, requestOrigin));
+    if (key) return redirect(publicImageUrl(key, requestOrigin), budget);
     return json(
       { error: "This image is already being generated. Please retry shortly." },
       503,
-      { "Retry-After": "2", "Cache-Control": NO_STORE },
+      { "Retry-After": "2", "Cache-Control": NO_STORE, ...budget },
     );
   }
-  return redirect(fallbackImageUrl(request));
+  // A limit sends the example image rather than an error, so the reason and
+  // the wait are in the headers instead.
+  if (result.status === "rate_limited") {
+    return redirect(
+      fallbackImageUrl(request),
+      limitReachedHeaders("production", 60),
+    );
+  }
+  if (result.status === "budget_exhausted") {
+    return redirect(
+      fallbackImageUrl(request),
+      limitReachedHeaders("production", secondsUntilDailyReset()),
+    );
+  }
+  return redirect(fallbackImageUrl(request), budget);
 }
 
 export async function handleUseRequest(request: Request): Promise<Response> {
+  const { searchParams } = new URL(request.url);
+  const mode = searchParams.get("mode");
+  // Every answer names the budget, including the ones that never reach a
+  // screenshot.
+  const budget = dailyBudgetHeaders(mode === "demo" ? "demo" : "production");
   try {
-    const { searchParams } = new URL(request.url);
     const rawUrl = searchParams.get("url");
     if (!rawUrl) {
-      return json({ error: "URL parameter is required" }, 400);
+      return json({ error: "URL parameter is required" }, 400, budget);
     }
 
     // A captured page can redirect the browser back to /use. The renderer's
     // deny-only marker stops recursion without restricting ordinary browsers
     // and social crawlers.
     if (isMosaicRendererRequest(request)) {
-      return json({ error: "Recursive screenshot request blocked." }, 400);
+      return json(
+        { error: "Recursive screenshot request blocked." },
+        400,
+        budget,
+      );
     }
 
     const target = resolveTarget(rawUrl, request.url);
-    if ("error" in target) return json({ error: target.error }, 400);
+    if ("error" in target) return json({ error: target.error }, 400, budget);
 
-    return await (searchParams.get("mode") === "demo"
+    return await (mode === "demo"
       ? handleDemoRequest(request, target)
       : handleProductionRequest(request, target));
   } catch (error) {
     console.error("[USE] Unhandled error:", error);
-    return json({ error: "Internal server error" }, 500);
+    return json({ error: "Internal server error" }, 500, budget);
   }
 }

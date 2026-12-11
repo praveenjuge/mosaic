@@ -48,12 +48,36 @@
         ],
         "responses": {
           "307": {
-            "description": "Redirect to the page's OG image at `/i/<key>`, or to a placeholder image when generation fails or a limit is reached.",
+            "description": "Redirect to the page's OG image at `/i/<key>`, or to a placeholder image when generation fails or a limit is reached. When a limit is what sent the placeholder, `RateLimit-Remaining` is 0 and `Retry-After` says how long to wait.",
             "headers": {
               "Location": {
                 "schema": {
                   "type": "string",
                   "format": "uri"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "The client's daily screenshot budget, as an RFC 9443 policy such as `\"daily\";q=50;w=86400`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Screenshots left today for this client. Sent as `0` when a limit sent the placeholder.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the budget resets.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before asking for this page again. Sent when a limit sent the placeholder.",
+                "schema": {
+                  "type": "integer"
                 }
               }
             }
@@ -91,6 +115,24 @@
           "429": {
             "description": "Too many demo requests.",
             "headers": {
+              "RateLimit-Policy": {
+                "description": "The demo's daily screenshot budget, as an RFC 9443 policy such as `\"daily\";q=10;w=86400`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Always `0` here: no demo requests are left in this window.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the window resets.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
               "Retry-After": {
                 "schema": {
                   "type": "integer"

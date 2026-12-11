@@ -4,9 +4,12 @@ import type { Database } from "bun:sqlite";
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
   DAILY_GENERATION_LIMITS,
+  dailyBudgetHeaders,
   dashboardBudget,
   dashboardBudgetStatement,
+  limitReachedHeaders,
   reserveGeneration,
+  secondsUntilDailyReset,
   userClientKey,
 } from "./generation-usage";
 
@@ -75,5 +78,36 @@ describe("dashboard budget", () => {
     const budget = await readBudget("user_a");
     expect(budget.service.used).toBe(0);
     expect(budget.user.used).toBe(0);
+  });
+});
+
+describe("rate limit headers", () => {
+  test("advertise each kind's daily client budget", () => {
+    const { production, demo } = DAILY_GENERATION_LIMITS;
+    expect(dailyBudgetHeaders("production")).toEqual({
+      "RateLimit-Policy": `"daily";q=${production.client};w=86400`,
+    });
+    expect(dailyBudgetHeaders("demo")["RateLimit-Policy"]).toBe(
+      `"daily";q=${demo.client};w=86400`,
+    );
+  });
+
+  test("say no budget remains and when it resets", () => {
+    const { client } = DAILY_GENERATION_LIMITS.production;
+    expect(limitReachedHeaders("production", 90)).toEqual({
+      "RateLimit-Policy": `"daily";q=${client};w=86400`,
+      "RateLimit-Remaining": "0",
+      "RateLimit-Reset": "90",
+      "Retry-After": "90",
+    });
+  });
+
+  test("counts down to the next UTC midnight", () => {
+    expect(secondsUntilDailyReset(Date.UTC(2026, 11, 10, 23, 59, 0))).toBe(60);
+    expect(secondsUntilDailyReset(Date.UTC(2026, 11, 10, 0, 0, 0))).toBe(86400);
+    // Never zero, so a client that hits a limit always waits.
+    expect(
+      secondsUntilDailyReset(Date.UTC(2026, 11, 10, 23, 59, 59, 999)),
+    ).toBe(1);
   });
 });
