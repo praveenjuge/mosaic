@@ -150,9 +150,19 @@ export async function generateImage(
     );
     if (!fetched) return skip("budget_exhausted");
 
+    let finalUrl: URL;
     try {
-      const { response, finalUrl } = await fetched.page;
-      await response.body?.cancel();
+      const page = await fetched.page;
+      await page.response.body?.cancel();
+      finalUrl = page.finalUrl;
+    } catch (error) {
+      // The website's own answer, such as a 404 for a page that doesn't
+      // exist, or a timeout: worth seeing, but not a Mosaic failure.
+      console.warn("[USE] Could not fetch the page to screenshot:", error);
+      return skip("failed", Date.now() - startedAt);
+    }
+
+    try {
       const image = await takeScreenshot(finalUrl.toString());
       const key = await newImageKey(pageUrl);
       const stored = await env.OG_BUCKET.put(key, image, {

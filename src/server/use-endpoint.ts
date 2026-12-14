@@ -16,6 +16,7 @@
 import type { DemoPreview, DemoResponse } from "@/lib/types";
 import { publicImageUrl } from "@/lib/url";
 import { recordGenerationEvent } from "@/server/analytics";
+import type { D1Queryable } from "@/server/db";
 import {
   fetchPageWithinBudget,
   generateImage,
@@ -164,8 +165,12 @@ async function handleDemoRequest(
   );
 }
 
-/** How long a request waits for a first image another request is taking. */
-const LOCKED_WAIT_MS = 10_000;
+/**
+ * How long a request waits for a first image another request is taking.
+ * Covers a slow first screenshot: the page fetch can take 8 s and Browser
+ * Run's page load 10 s more, and production first images have taken 12 s.
+ */
+const LOCKED_WAIT_MS = 20_000;
 const LOCKED_POLL_MS = 1_000;
 
 /**
@@ -218,10 +223,25 @@ async function handleProductionRequest(
   // writes go to the primary, and the session keeps them sequentially
   // consistent.
   const db = env.DB.withSession("first-unconstrained");
-  const [isAssociated, image] = await Promise.all([
-    isHostnameAssociated(db, hostname),
-    findGlobalImage(db, pageUrl),
-  ]);
+  const lookUp = (from: D1Queryable) =>
+    Promise.all([
+      isHostnameAssociated(from, hostname),
+      findGlobalImage(from, pageUrl),
+    ]);
+  const [isAssociated, image] = await lookUp(db).catch(async (error) => {
+    // D1 can turn reads away as overloaded during a platform event while
+    // this database is nearly idle, and doesn't retry that error itself.
+    // Both reads are idempotent, so try once more on the primary.
+    if (!String(error).includes("D1 DB is overloaded")) throw error;
+    console.warn(
+      "[USE] D1 overloaded, retrying lookups on the primary:",
+      error,
+    );
+    await new Promise((resolve) =>
+      setTimeout(resolve, 100 + Math.random() * 200),
+    );
+    return lookUp(env.DB);
+  });
 
   if (!isAssociated) {
     record("unregistered");
