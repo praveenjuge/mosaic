@@ -233,10 +233,9 @@ async function handleProductionRequest(
     // this database is nearly idle, and doesn't retry that error itself.
     // Both reads are idempotent, so try once more on the primary.
     if (!String(error).includes("D1 DB is overloaded")) throw error;
-    console.warn(
-      "[USE] D1 overloaded, retrying lookups on the primary:",
-      error,
-    );
+    // Logged as text, since Observability reports an Error object as an
+    // error even in a warning.
+    console.warn(`[USE] Retrying lookups on the primary after: ${error}`);
     await new Promise((resolve) =>
       setTimeout(resolve, 100 + Math.random() * 200),
     );

@@ -157,8 +157,9 @@ export async function generateImage(
       finalUrl = page.finalUrl;
     } catch (error) {
       // The website's own answer, such as a 404 for a page that doesn't
-      // exist, or a timeout: worth seeing, but not a Mosaic failure.
-      console.warn("[USE] Could not fetch the page to screenshot:", error);
+      // exist, or a timeout: worth seeing, but not a Mosaic failure. Logged
+      // as text, since Observability reports an Error object as an error.
+      console.warn(`[USE] Could not fetch the page to screenshot: ${error}`);
       return skip("failed", Date.now() - startedAt);
     }
 
