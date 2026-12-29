@@ -1,7 +1,7 @@
 import { SignInLink, SignUpLink } from "@/components/auth/auth-links";
 import { containerClass } from "@/components/container";
 import { landingSections } from "@/components/home/sections";
-import { authenticatedHomePath } from "@/lib/clerk-auth";
+import { authenticatedHomePath } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { Link, useRouteContext } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -35,9 +35,8 @@ function HeaderNav({ signedIn }: { signedIn: boolean }) {
 }
 
 /**
- * `account` is the signed-in pages' account menu, which needs Clerk. Public
- * pages don't load Clerk, so signed-in visitors there reach their account
- * through the Dashboard link.
+ * `account` is the dashboard's account menu. Public pages leave out its
+ * code, so signed-in visitors there reach it through the Dashboard link.
  */
 const Header = ({ account }: { account?: ReactNode }) => {
   const { auth } = useRouteContext({ from: "__root__" });

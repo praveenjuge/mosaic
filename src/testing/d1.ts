@@ -24,7 +24,15 @@ export async function createTestD1(): Promise<{
     sql,
     params,
     bind: (...values: SQLQueryBindings[]) => statement(sql, values),
-    all: async () => ({ results: sqlite.query(sql).all(...params) }),
+    all: async () => {
+      const results = sqlite.query(sql).all(...params);
+      const meta = sqlite
+        .query(
+          "SELECT changes() AS changes, last_insert_rowid() AS last_row_id",
+        )
+        .get();
+      return { results, meta };
+    },
     first: async () => sqlite.query(sql).get(...params),
     run: async () => ({ meta: { changes: sqlite.run(sql, params).changes } }),
   });
@@ -36,6 +44,8 @@ export async function createTestD1(): Promise<{
           results: sqlite.query(sql).all(...params),
         })),
       )(),
+    // Better Auth recognizes a D1 binding by this method.
+    exec: async (sql: string) => sqlite.exec(sql),
     withSession: () => db,
   };
   return { db: db as unknown as D1Queryable & D1Database, sqlite };

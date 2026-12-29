@@ -32,9 +32,8 @@ function HeroSection() {
         LinkedIn, Slack, and everywhere else. One meta tag, no design work.
       </p>
       <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
-        <SignUpLink size="lg">
+        <SignUpLink size="lg" icon={<ArrowRight data-icon="inline-end" />}>
           Start for free
-          <ArrowRight data-icon="inline-end" />
         </SignUpLink>
         <Button asChild variant="outline" size="lg">
           <Link to="/" hash={landingSections.howItWorks}>

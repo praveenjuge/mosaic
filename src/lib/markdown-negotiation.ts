@@ -9,7 +9,7 @@
  * through the normal pipeline.
  */
 
-import { signInPath, signUpPath } from "@/lib/clerk-auth";
+import { authApiPath, signInPath, signUpPath } from "@/lib/auth";
 
 function acceptQualities(header: string): Map<string, number> {
   const qualities = new Map<string, number>();
@@ -70,7 +70,13 @@ function acceptsHtml(acceptHeader: string | null): boolean {
  * (server functions), or served elsewhere. None has a Markdown mirror.
  * `/use` and `/i/*` answer in `src/server.ts` and never get here.
  */
-const appRoutePrefixes = [signInPath, signUpPath, "/_serverFn", "/.well-known"];
+const appRoutePrefixes = [
+  authApiPath,
+  signInPath,
+  signUpPath,
+  "/_serverFn",
+  "/.well-known",
+];
 
 function normalizePathname(pathname: string): string {
   let decoded = pathname;

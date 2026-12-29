@@ -53,7 +53,7 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      # Placeholder site and Clerk values; CI never talks to Cloudflare or Clerk.
+      # Placeholder site and auth values; CI never talks to Cloudflare.
       - run: bash scripts/write-placeholder-env.sh
       - run: bun run build
       - run: bun run test:integration

@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-import { getRouteAuth } from "@/lib/clerk-auth";
+import { getRouteAuth, rememberRouteAuth } from "@/lib/auth";
 import { website_name } from "@/lib/constants";
 import { describePage, organizationJsonLdScript } from "@/lib/seo";
 import { themeScript } from "@/lib/theme";
@@ -13,7 +13,7 @@ import {
   createRootRoute,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
 import { DefaultCatchBoundary } from "../components/default-catch-boundary";
 import Footer from "../components/footer";
 import Header from "../components/header/header";
@@ -72,6 +72,11 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
+  const { auth } = Route.useRouteContext();
+  useEffect(() => {
+    rememberRouteAuth(auth);
+  }, [auth]);
+
   return (
     <RootDocument>
       <Suspense>

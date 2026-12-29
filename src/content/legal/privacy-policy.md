@@ -2,7 +2,7 @@
 title: "Privacy Policy"
 slug: "privacy-policy"
 description: "How Mosaic collects, uses, and protects personal information."
-updatedAt: "2026-10-17T00:00:00.000Z"
+updatedAt: "2026-12-29T00:00:00.000Z"
 order: 10
 ---
 
@@ -35,7 +35,7 @@ Mosaic doesn't take payments today. If that changes, we'll update this policy be
 
 ### Third-Party Services
 
-We may share your personal information with service providers that help operate our services, such as Clerk (authentication) and Cloudflare (hosting, storage, screenshots, analytics).
+We may share your personal information with service providers that help operate our services, such as Cloudflare (hosting, storage, email, screenshots, analytics).
 
 ### Your Rights
 

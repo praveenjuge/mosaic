@@ -1,6 +1,5 @@
-import ClerkShell from "@/components/auth/clerk-shell";
-import { authenticatedHomePath } from "@/lib/clerk-auth";
-import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import { authenticatedHomePath } from "@/lib/auth";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_auth")({
   beforeLoad: ({ context }) => {
@@ -8,13 +7,4 @@ export const Route = createFileRoute("/_auth")({
       throw redirect({ to: authenticatedHomePath, statusCode: 302 });
     }
   },
-  component: AuthLayout,
 });
-
-function AuthLayout() {
-  return (
-    <ClerkShell authPage>
-      <Outlet />
-    </ClerkShell>
-  );
-}

@@ -1,10 +1,11 @@
-import type { RouteAuth } from "@/lib/clerk-auth";
-import { auth } from "@clerk/tanstack-react-start/server";
+import type { RouteAuth } from "@/lib/auth";
+import { getSessionUser } from "@/server/auth";
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 
 export const fetchRouteAuth = createServerFn().handler(
   async (): Promise<RouteAuth> => {
-    const { userId } = await auth();
-    return { userId };
+    const user = await getSessionUser(getRequest());
+    return { userId: user?.id ?? null, email: user?.email ?? null };
   },
 );

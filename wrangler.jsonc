@@ -53,8 +53,17 @@
     "binding": "ANALYTICS_SQL",
     "remote": true,
   },
+  // Sign-in codes (src/server/sign-in-email.ts). The sender's domain must be
+  // onboarded in Email Sending. Local dev writes emails to files instead.
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "allowed_sender_addresses": ["login@mosaic.praveenjuge.com"],
+    },
+  ],
   "vars": {
     "OG_ANALYTICS_DATASET": "mosaic_og_generations",
+    "AUTH_EMAIL_FROM": "login@mosaic.praveenjuge.com",
   },
   "ratelimits": [
     {
@@ -69,7 +78,7 @@
     },
   ],
   "secrets": {
-    "required": ["CLERK_SECRET_KEY"],
+    "required": ["BETTER_AUTH_SECRET"],
   },
   // `wrangler preview` deploys each branch to its own URL. Storage bindings
   // point at preview-only resources so previews never touch production data.
@@ -103,8 +112,15 @@
     "analytics": {
       "binding": "ANALYTICS_SQL",
     },
+    "send_email": [
+      {
+        "name": "EMAIL",
+        "allowed_sender_addresses": ["login@mosaic.praveenjuge.com"],
+      },
+    ],
     "vars": {
       "OG_ANALYTICS_DATASET": "mosaic_og_generations_preview",
+      "AUTH_EMAIL_FROM": "login@mosaic.praveenjuge.com",
     },
     "ratelimits": [
       {

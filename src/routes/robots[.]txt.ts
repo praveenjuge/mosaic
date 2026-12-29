@@ -1,4 +1,4 @@
-import { authenticatedHomePath } from "@/lib/clerk-auth";
+import { authenticatedHomePath } from "@/lib/auth";
 import { siteUrl } from "@/lib/url";
 import { createFileRoute } from "@tanstack/react-router";
 

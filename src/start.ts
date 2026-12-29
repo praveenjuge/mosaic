@@ -1,4 +1,3 @@
-import { signInPath, signUpPath } from "@/lib/clerk-auth";
 import { publicEnv } from "@/lib/env";
 import { negotiateResponse } from "@/lib/markdown-negotiation";
 import {
@@ -9,7 +8,6 @@ import {
 } from "@/lib/page-cache";
 import { withSecurityHeaders } from "@/lib/security-headers";
 import { cacheAfterResponse } from "@/server/cache";
-import { clerkMiddleware } from "@clerk/tanstack-react-start/server";
 import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import {
   createCsrfMiddleware,
@@ -64,15 +62,12 @@ const PAGE_CACHE_CONTROL = "public, max-age=86400";
 
 /**
  * Serves signed-out content pages from the colo's Cache API, so repeat
- * visits skip Clerk and rendering. See `src/lib/page-cache.ts` for which
+ * visits skip rendering. See `src/lib/page-cache.ts` for which
  * requests qualify. Runs after content negotiation, so only HTML reaches it.
  */
 const pageCacheMiddleware = createMiddleware({ type: "request" }).server(
   async ({ request, next }) => {
-    if (
-      !import.meta.env.PROD ||
-      !isCacheablePageRequest(request, publicEnv.clerkPublishableKey)
-    ) {
+    if (!import.meta.env.PROD || !isCacheablePageRequest(request)) {
       return next();
     }
 
@@ -118,18 +113,13 @@ const pageCacheMiddleware = createMiddleware({ type: "request" }).server(
 export const startInstance = createStart(() => {
   return {
     // Security headers wrap every response, including cached and Markdown
-    // ones. Markdown and cached pages answer before Clerk runs: neither
+    // ones. Markdown and cached pages answer before the router: neither
     // depends on who is signed in.
     requestMiddleware: [
       csrfMiddleware,
       securityHeadersMiddleware,
       contentNegotiationMiddleware,
       pageCacheMiddleware,
-      clerkMiddleware({
-        publishableKey: publicEnv.clerkPublishableKey,
-        signInUrl: signInPath,
-        signUpUrl: signUpPath,
-      }),
     ],
   };
 });

@@ -20,6 +20,7 @@
     "db:seed:local": "wrangler d1 execute DB --local --file scripts/seed-local.sql",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "db:migrate:preview": "wrangler d1 migrations apply DB --remote --config wrangler.preview-db.jsonc",
+    "user:add": "bun scripts/add-user.ts",
     "deploy": "bun run db:migrate:remote && wrangler deploy",
     "deploy:preview": "bun run db:migrate:preview && wrangler preview",
     "dev": "NODE_OPTIONS='--max-http-header-size=32768' vite dev",
@@ -28,7 +29,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "preview": "vite preview",
-    "test": "VITE_SITE_URL=https://mosaic.example VITE_CLERK_PUBLISHABLE_KEY=pk_test bun test",
+    "test": "VITE_SITE_URL=https://mosaic.example bun test",
     "test:integration": "node --test --test-concurrency=1 tests/integration/*.test.ts",
     "test:e2e": "playwright test",
     "test:visual": "bash scripts/visual-test.sh",
@@ -61,21 +62,22 @@
       "VITE_SITE_URL": {
         "description": "Required build-time public HTTPS origin for this Mosaic deployment."
       },
-      "VITE_CLERK_PUBLISHABLE_KEY": {
-        "description": "Required build-time publishable key for the Clerk application."
+      "EMAIL": {
+        "description": "Email Sending binding that sends sign-in codes."
       },
-      "CLERK_SECRET_KEY": {
-        "description": "Required runtime secret key for the Clerk application."
+      "AUTH_EMAIL_FROM": {
+        "description": "Sender of sign-in codes, on a domain onboarded in Email Sending."
+      },
+      "BETTER_AUTH_SECRET": {
+        "description": "Required runtime secret that signs sessions: 32 or more random characters."
       }
     }
   },
   "dependencies": {
-    "@clerk/shared": "^4.50.0",
-    "@clerk/tanstack-react-start": "^1.7.22",
-    "@clerk/ui": "^1.46.0",
     "@fontsource-variable/geist": "^5.3.0",
     "@tanstack/react-router": "1.170.46",
     "@tanstack/react-start": "1.170.0",
+    "better-auth": "1.7.32",
     "clsx": "^2.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -83,7 +85,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@clerk/testing": "^2.3.9",
     "@cloudflare/vite-plugin": "^1.70.2",
     "@playwright/test": "^1.65.1",
     "@rolldown/plugin-babel": "^0.3.2",

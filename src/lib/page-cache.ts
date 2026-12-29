@@ -3,11 +3,11 @@
  *
  * Content pages render the same HTML for every signed-out visitor, so the
  * Worker can skip rendering them. A request is only served from the cache
- * when it carries no sign of a Clerk session; anything that might be signed
+ * when it carries no session cookie; anything that might be signed
  * in renders fresh, so per-user HTML is never stored or shared.
  */
 
-import { hasClerkSession } from "@/lib/clerk-auth";
+import { hasSessionCookie } from "@/lib/auth";
 
 /** `/`, `/legal`, `/help`, and help articles and guides. */
 const CACHEABLE_PATH = /^\/(?:legal|help(?:\/guides)?(?:\/[a-z0-9-]+)?)?$/;
@@ -29,22 +29,16 @@ function hasOnlyTrackingParams(url: URL): boolean {
 /**
  * Whether `request` may be answered from the page cache. Tracking query
  * parameters don't change the page, so they are ignored; only a request
- * without a query stores a page (`isStorablePageRequest`). Only production
- * Clerk instances: development instances redirect every signed-out request
- * through a handshake that must not be skipped.
+ * without a query stores a page (`isStorablePageRequest`).
  */
-export function isCacheablePageRequest(
-  request: Request,
-  clerkPublishableKey: string,
-): boolean {
+export function isCacheablePageRequest(request: Request): boolean {
   if (request.method !== "GET") return false;
-  if (!clerkPublishableKey.startsWith("pk_live_")) return false;
   const url = new URL(request.url);
   if (!hasOnlyTrackingParams(url) || !CACHEABLE_PATH.test(url.pathname)) {
     return false;
   }
   if (request.headers.has("Authorization")) return false;
-  return !hasClerkSession(request.headers.get("Cookie"));
+  return !hasSessionCookie(request.headers.get("Cookie"));
 }
 
 /**

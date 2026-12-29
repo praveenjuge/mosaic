@@ -1,9 +1,9 @@
 import { AuthPage } from "@/components/auth/auth-page";
-import { validateRedirectSearch } from "@/lib/clerk-auth";
+import { validateRedirectSearch } from "@/lib/auth";
 import { buildPrivateHead } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/_auth/sign-in/$")({
+export const Route = createFileRoute("/_auth/sign-in")({
   validateSearch: validateRedirectSearch,
   head: () => buildPrivateHead("Sign In"),
   component: SignInPage,
@@ -11,5 +11,5 @@ export const Route = createFileRoute("/_auth/sign-in/$")({
 
 function SignInPage() {
   const { redirect_url } = Route.useSearch();
-  return <AuthPage form="sign-in" redirectUrl={redirect_url} />;
+  return <AuthPage redirectUrl={redirect_url} />;
 }

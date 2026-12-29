@@ -10,6 +10,10 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { after, before, beforeEach, describe, test } from "node:test";
 import { createTestHarness } from "wrangler";
+import {
+  recoverSignInCode,
+  signInCodeIdentifier,
+} from "../../src/testing/sign-in-code.ts";
 
 // Browser Run is remote-only in the built config. Strip the flag so the
 // harness runs fully offline; screenshots then fail like a Browser Run outage.
@@ -26,7 +30,9 @@ const server = createTestHarness({
   workers: [
     {
       configPath: "./dist/server/wrangler.test.json",
-      secrets: { CLERK_SECRET_KEY: "clerk-secret-placeholder" },
+      secrets: {
+        BETTER_AUTH_SECRET: "integration-secret-that-is-long-enough",
+      },
     },
   ],
 });
@@ -98,17 +104,6 @@ async function fetchUntil(
     await response.arrayBuffer();
     await sleep(50);
   }
-}
-
-/**
- * A build with real Clerk development keys (some cloud sessions) sends
- * signed-out page requests to Clerk's handshake first, so they never render
- * or use the page cache. CI builds with placeholder keys.
- */
-function isClerkHandshake(response: HarnessResponse): boolean {
-  return (
-    response.headers.get("Location")?.includes("/v1/client/handshake") ?? false
-  );
 }
 
 // A hostname no other test uses, for tests whose `/use` answers get cached.
@@ -184,14 +179,10 @@ describe("signed-out page cache", () => {
     });
   }
 
-  test("serves repeat signed-out visits from the cache", async (t) => {
+  test("serves repeat signed-out visits from the cache", async () => {
     // No other test requests this page as HTML, so the first visit misses.
     const path = "/help/delete-a-website-from-mosaic";
     const first = await fetchPage(path);
-    if (isClerkHandshake(first)) {
-      t.skip("Clerk development keys redirect to the handshake");
-      return;
-    }
     assert.equal(first.headers.get("X-Mosaic-Cache"), "MISS");
     const html = await first.text();
 
@@ -209,7 +200,10 @@ describe("signed-out page cache", () => {
   });
 
   test("renders fresh for requests that may be signed in", async () => {
-    for (const cookie of ["__session=abc", "__client_uat=1760000000"]) {
+    for (const cookie of [
+      "better-auth.session_token=abc",
+      "__Secure-better-auth.session_token=abc",
+    ]) {
       const response = await fetchPage("/help", { Cookie: cookie });
       assert.equal(response.headers.get("X-Mosaic-Cache"), null, cookie);
       await response.arrayBuffer();
@@ -334,16 +328,12 @@ describe("content negotiation", () => {
     }
   });
 
-  test("still serves content pages as HTML to browsers", async (t) => {
+  test("still serves content pages as HTML to browsers", async () => {
     for (const path of ["/help", "/help/guides/nextjs", "/legal"]) {
       const response = await server.fetch(path, {
         headers: { Accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
         redirect: "manual",
       });
-      if (isClerkHandshake(response)) {
-        t.skip("Clerk development keys redirect to the handshake");
-        return;
-      }
       assert.equal(response.status, 200, path);
       assert.match(response.headers.get("Content-Type") ?? "", /^text\/html/);
       assert.match(await response.text(), /<html/, path);
@@ -463,7 +453,7 @@ describe("/i/*", () => {
     const env = await worker.getEnv();
     const key = `global/${"d".repeat(64)}-abc123.jpeg`;
     await env.OG_BUCKET.put(key, new Uint8Array([1]));
-    const cookie = "__session=expired; __client_uat=1760000000; __refresh_x=y";
+    const cookie = "better-auth.session_token=expired.abc";
 
     for (const path of [`/i/${key}`, `/use?url=https://${host}/`]) {
       const response = await server.fetch(path, {
@@ -619,5 +609,114 @@ describe("/use answers and guards", () => {
     assert.match(response.headers.get("retry-after") ?? "", /^\d+$/);
     assert.equal(await budgetCount("demo-client"), 10);
     assert.equal(await budgetCount("demo-global"), null);
+  });
+});
+
+describe("signing in", () => {
+  const email = "ada@example.com";
+
+  async function post(
+    path: string,
+    body: object,
+    headers?: Record<string, string>,
+  ) {
+    const { url } = await server.listen();
+    return server.fetch(`/api/auth${path}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Origin: new URL(url).origin,
+        ...headers,
+      },
+      body: JSON.stringify(body),
+    });
+  }
+
+  const openPage = (path: string, cookie = "") =>
+    server.fetch(path, {
+      headers: { Accept: "text/html", Cookie: cookie },
+      redirect: "manual",
+    });
+
+  test("goes from an emailed code to the dashboard and out again", async () => {
+    const env = await worker.getEnv();
+    const now = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt) VALUES ('user_kept', '', ?, 1, ?, ?)`,
+    )
+      .bind(email, now, now)
+      .run();
+
+    const signedOut = await openPage("/dashboard");
+    assert.equal(signedOut.status, 302);
+    assert.match(
+      signedOut.headers.get("Location") ?? "",
+      /\/sign-in\?redirect_url=%2Fdashboard$/,
+    );
+
+    const sent = await post("/email-otp/send-verification-otp", {
+      email,
+      type: "sign-in",
+    });
+    assert.equal(sent.status, 200);
+    // The code is made after the response.
+    let row: { value: string } | null = null;
+    for (let attempt = 0; !row && attempt < 40; attempt++) {
+      await sleep(50);
+      row = await env.DB.prepare(
+        "SELECT value FROM verification WHERE identifier = ?",
+      )
+        .bind(signInCodeIdentifier(email))
+        .first<{ value: string }>();
+    }
+    assert.ok(row);
+
+    const signedIn = await post("/sign-in/email-otp", {
+      email,
+      otp: recoverSignInCode(row.value),
+    });
+    assert.equal(signedIn.status, 200);
+    const cookie = signedIn.headers
+      .getSetCookie()
+      .map((value) => value.split(";")[0])
+      .join("; ");
+
+    const dashboard = await openPage("/dashboard", cookie);
+    assert.equal(dashboard.status, 200);
+    assert.match(await dashboard.text(), /ada@example\.com/);
+    for (const path of ["/", "/sign-in"]) {
+      const response = await openPage(path, cookie);
+      assert.equal(response.status, 302, path);
+      assert.match(response.headers.get("Location") ?? "", /\/dashboard$/);
+    }
+
+    const out = await post("/sign-out", {}, { Cookie: cookie });
+    assert.equal(out.status, 200);
+    const session = await env.DB.prepare("SELECT id FROM session").first();
+    assert.equal(session, null);
+  });
+
+  test("refuses other sites, other endpoints, and GET", async () => {
+    const crossSite = await post(
+      "/sign-out",
+      {},
+      {
+        Origin: "https://evil.example",
+        Cookie: "better-auth.session_token=a.b",
+      },
+    );
+    assert.equal(crossSite.status, 403);
+    assert.equal((await post("/update-user", { name: "x" })).status, 404);
+    const get = await server.fetch("/api/auth/get-session");
+    assert.equal(get.status, 405);
+  });
+
+  test("sends old sign-up links to the sign-in page", async () => {
+    const response = await openPage("/sign-up?redirect_url=%2Fdashboard");
+    assert.equal(response.status, 302);
+    assert.match(
+      response.headers.get("Location") ?? "",
+      /\/sign-in\?redirect_url=%2Fdashboard$/,
+    );
   });
 });

@@ -1,40 +1,50 @@
 import { Button } from "@/components/ui/button";
+import { access_request_url, signUpsOpen } from "@/lib/constants";
 import { Link } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
 
 type AuthLinkProps = Pick<
   ComponentProps<typeof Button>,
   "variant" | "size" | "className"
-> & { children: ReactNode };
+>;
 
-/**
- * Plain links to the sign-in and sign-up pages. Clerk's `SignInButton` and
- * `SignUpButton` only navigate there too, but they need Clerk's scripts, which
- * signed-out pages don't load (see `ClerkShell`). Both pages send the user
- * home after signing in.
- */
-function AuthLink({
-  to,
+export function SignInLink({
   children,
   ...props
-}: AuthLinkProps & { to: "/sign-in/$" | "/sign-up/$" }) {
+}: AuthLinkProps & { children: ReactNode }) {
   return (
     <Button asChild {...props}>
-      <Link
-        to={to}
-        params={{ _splat: "" }}
-        search={{ redirect_url: undefined }}
-      >
+      <Link to="/sign-in" search={{ redirect_url: undefined }}>
         {children}
       </Link>
     </Button>
   );
 }
 
-export function SignInLink(props: AuthLinkProps) {
-  return <AuthLink to="/sign-in/$" {...props} />;
-}
-
-export function SignUpLink(props: AuthLinkProps) {
-  return <AuthLink to="/sign-up/$" {...props} />;
+/**
+ * The call to action for new users: `children` leads to sign-in, which also
+ * creates accounts, or "Request access" opens an email while sign-ups are
+ * closed.
+ */
+export function SignUpLink({
+  children,
+  icon,
+  ...props
+}: AuthLinkProps & { children: ReactNode; icon?: ReactNode }) {
+  if (signUpsOpen) {
+    return (
+      <SignInLink {...props}>
+        {children}
+        {icon}
+      </SignInLink>
+    );
+  }
+  return (
+    <Button asChild {...props}>
+      <a href={access_request_url}>
+        Request access
+        {icon}
+      </a>
+    </Button>
+  );
 }

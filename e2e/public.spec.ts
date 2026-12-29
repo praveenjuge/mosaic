@@ -1,28 +1,37 @@
 import { expect, test } from "@playwright/test";
 import { waitForHydration } from "./hydration";
+import { useOwnAddress } from "./sign-in";
 
-test("signed-out pages link to sign-in without loading Clerk", async ({
+test("signed-out pages link to sign-in without any auth requests", async ({
   page,
 }) => {
-  // Clerk development instances still redirect the page itself through a
-  // handshake, so only count scripts and API calls.
-  const clerkRequests: string[] = [];
+  const authRequests: string[] = [];
   page.on("request", (request) => {
-    if (
-      request.resourceType() !== "document" &&
-      /clerk/i.test(new URL(request.url()).hostname)
-    ) {
-      clerkRequests.push(request.url());
+    if (/\/(?:api\/auth|_serverFn)\//.test(request.url())) {
+      authRequests.push(request.url());
     }
   });
 
   await page.goto("/");
   await page.waitForLoadState("networkidle");
-  expect(clerkRequests).toEqual([]);
-  expect(await page.evaluate(() => "Clerk" in window)).toBe(false);
-
   await page.getByRole("link", { name: "Log In" }).click();
   await expect(page).toHaveURL(/\/sign-in\/?$/);
+  await expect(page.getByLabel("Email")).toBeFocused();
+  expect(authRequests).toEqual([]);
+});
+
+test("an email without access is told the same as one with it", async ({
+  page,
+}) => {
+  await useOwnAddress(page);
+  await page.goto("/sign-in");
+  await waitForHydration(page, "form");
+  await page.getByLabel("Email").fill(`e2e-${Date.now()}@example.com`);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByText(/If this email has access/)).toBeVisible();
+  const code = page.getByLabel("Sign-in code");
+  await expect(code).toBeFocused();
+  await expect(code).toHaveAttribute("autocomplete", "one-time-code");
 });
 
 test("live demo generates a screenshot", async ({ page }) => {

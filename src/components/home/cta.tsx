@@ -17,10 +17,10 @@ export default function CTA() {
       <div className="mt-8 flex justify-center">
         <SignUpLink
           size="lg"
+          icon={<ArrowRight data-icon="inline-end" />}
           className="bg-primary-foreground! text-primary! hover:bg-primary-foreground/90!"
         >
           Start for free
-          <ArrowRight data-icon="inline-end" />
         </SignUpLink>
       </div>
     </section>

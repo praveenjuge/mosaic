@@ -8,6 +8,7 @@ export const visualPages = [
   { name: "help", path: "/help" },
   { name: "guide-nextjs", path: "/help/guides/nextjs" },
   { name: "legal", path: "/legal" },
+  { name: "sign-in", path: "/sign-in" },
   { name: "not-found", path: "/this-page-does-not-exist" },
 ];
 

@@ -1,5 +1,5 @@
 import HomeSignedOut from "@/components/home/home-signed-out";
-import { authenticatedHomePath } from "@/lib/clerk-auth";
+import { authenticatedHomePath } from "@/lib/auth";
 import { buildSeoMeta } from "@/lib/seo";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 

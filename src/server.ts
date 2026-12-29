@@ -1,6 +1,6 @@
 /**
  * The Worker's entry point. The public `/use` and `/i/*` endpoints answer
- * here, before TanStack Start's request middleware, Clerk, and the router:
+ * here, before TanStack Start's request middleware and the router:
  * they don't depend on who is signed in, so crawlers and image requests skip
  * session verification and never load the app's rendering code. REVIEW.md:
  * they never set cookies. Everything else goes to Start.

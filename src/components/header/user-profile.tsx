@@ -1,4 +1,4 @@
-import { useClerkAppearance } from "@/components/auth/use-clerk-appearance";
+import { DeleteAccountDialog } from "@/components/header/delete-account-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -6,107 +6,64 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
-import { loadClerkUI } from "@/lib/clerk-ui";
-import { useClerk, useUser } from "@clerk/tanstack-react-start";
-import { useId } from "react";
-import { LogOut, Settings } from "vadivam-react";
+import { authErrorMessage, signOut } from "@/lib/auth-client";
+import { toast } from "@/lib/toast";
+import { useId, useState } from "react";
+import { LogOut, Trash } from "vadivam-react";
 
-/**
- * Clerk's avatar images take resize parameters. One 64px copy, sharp at 2x,
- * serves both the button and the menu, so the browser fetches it once.
- */
-function avatarUrl(imageUrl: string) {
-  const url = new URL(imageUrl);
-  url.searchParams.set("width", "64");
-  url.searchParams.set("height", "64");
-  url.searchParams.set("fit", "crop");
-  return url.toString();
+async function handleSignOut() {
+  const result = await signOut();
+  // A full load, so nothing from the signed-in app stays in memory.
+  if (result.ok) window.location.assign("/");
+  else toast({ kind: "error", message: authErrorMessage(result.code) });
 }
 
-/**
- * The header's account menu, in place of Clerk's `<UserButton>`: rendering
- * that downloads Clerk's whole UI bundle with every signed-in page. "Manage
- * account" opens Clerk's profile modal, loading its UI then (or earlier,
- * once the menu opens).
- */
-export default function UserProfile() {
-  const { isLoaded, user } = useUser();
-  const clerk = useClerk();
-  const appearance = useClerkAppearance();
-  const nameId = useId();
-
-  if (!isLoaded) return <Skeleton className="size-8 rounded-full!" />;
-  if (!user) return null;
-
-  const email = user.primaryEmailAddress?.emailAddress;
-  const name = user.fullName || user.username || email || "Your account";
+/** The header's account menu. */
+export default function UserProfile({ email }: { email: string }) {
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const emailId = useId();
 
   return (
     <div className="flex items-center">
-      <DropdownMenu
-        onOpenChange={(open) => {
-          if (!open) return;
-          loadClerkUI().catch(() => {
-            // "Manage account" tries again.
-          });
-        }}
-      >
+      <DropdownMenu>
         <DropdownMenuTrigger
           aria-label="Open account menu"
-          className="focus-visible:ring-ring/50 block size-7 shrink-0 overflow-hidden rounded-full outline-none focus-visible:ring-3"
+          className="focus-visible:ring-ring/50 bg-brand-muted text-foreground flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-medium uppercase outline-none focus-visible:ring-3"
         >
-          <img
-            src={avatarUrl(user.imageUrl)}
-            alt=""
-            width={28}
-            height={28}
-            className="size-full object-cover"
-          />
+          {email.charAt(0)}
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          aria-labelledby={nameId}
+          aria-labelledby={emailId}
           className="w-64 max-w-[calc(100vw-2rem)]"
         >
-          <div className="flex items-center gap-2.5 px-1.5 py-2">
-            <img
-              src={avatarUrl(user.imageUrl)}
-              alt=""
-              width={32}
-              height={32}
-              className="size-8 shrink-0 rounded-full object-cover"
-            />
-            <div className="min-w-0 text-sm">
-              <p id={nameId} className="truncate font-medium">
-                {name}
-              </p>
-              {email && email !== name ? (
-                <p className="text-muted-foreground truncate text-xs">
-                  {email}
-                </p>
-              ) : null}
-            </div>
+          <div className="px-1.5 py-2 text-sm">
+            <p className="text-muted-foreground text-xs">Signed in as</p>
+            <p id={emailId} className="truncate font-medium">
+              {email}
+            </p>
           </div>
           <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onClick={() => {
-              clerk.openUserProfile({ appearance });
-            }}
-          >
-            <Settings />
-            Manage account
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              void clerk.signOut({ redirectUrl: "/" });
-            }}
-          >
+          <DropdownMenuItem onClick={() => void handleSignOut()}>
             <LogOut />
             Sign out
           </DropdownMenuItem>
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => {
+              setDeleteOpen(true);
+            }}
+          >
+            <Trash />
+            Delete account
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <DeleteAccountDialog
+        email={email}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+      />
     </div>
   );
 }

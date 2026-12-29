@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Reviews a Mosaic diff against REVIEW.md's security and correctness rules (SSRF, Clerk auth scoping, D1 binding, public endpoint headers, generation guards). Use before opening a PR that touches src/server, src/lib/url.ts, routes under /use or /i, migrations, or wrangler.jsonc.
+description: Reviews a Mosaic diff against REVIEW.md's security and correctness rules (SSRF, auth scoping, D1 binding, public endpoint headers, generation guards). Use before opening a PR that touches src/server, src/lib/url.ts, routes under /use or /i, migrations, or wrangler.jsonc.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -15,8 +15,9 @@ Check every changed path for:
    `validateOutboundUrl()` in `src/lib/url.ts` first, and pages are fetched
    through `fetchPublicPage()` in `src/server/metadata.ts` so every redirect is
    validated, including URLs built from user input.
-2. **Auth** — server functions that read or change user data call Clerk
-   `auth()` and scope every D1 query to `userId`.
+2. **Auth** — server functions that read or change user data use
+   `authMiddleware` and scope every D1 query to `userId`; the sign-in rules in
+   `REVIEW.md` hold.
 3. **D1** — queries use `.bind()`; no string interpolation of values.
 4. **Public endpoints** — `/use` and `/i/*` set no cookies and expose no
    per-user data; image responses stay `private, no-store`.

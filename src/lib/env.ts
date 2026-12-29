@@ -11,8 +11,4 @@ export const publicEnv = {
   siteUrl: ensureTrailingSlash(
     required("VITE_SITE_URL", import.meta.env.VITE_SITE_URL),
   ),
-  clerkPublishableKey: required(
-    "VITE_CLERK_PUBLISHABLE_KEY",
-    import.meta.env.VITE_CLERK_PUBLISHABLE_KEY,
-  ),
 } as const;

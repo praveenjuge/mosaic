@@ -1,3 +1,4 @@
+import { insertSite } from "@/server/db";
 import {
   regeneratePage,
   regenerateSite,
@@ -26,16 +27,11 @@ export const addSite = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ url_base: urlInput }))
   .handler(async ({ context, data }): Promise<void> => {
-    // The unique (user_id, url_base) index turns a duplicate into no row.
-    const site = await env.DB.prepare(
-      `INSERT INTO sites (user_id, url_base) VALUES (?, ?)
-         ON CONFLICT DO NOTHING
-         RETURNING url_base`,
-    )
-      .bind(context.userId, publicHostname(data.url_base))
-      .first<{ url_base: string }>();
-    if (!site) throw new Error(DUPLICATE_SITE);
-    siteSaved(site.url_base, context.userId, getRequest().url);
+    const hostname = publicHostname(data.url_base);
+    if (!(await insertSite(env.DB, context.userId, hostname))) {
+      throw new Error(DUPLICATE_SITE);
+    }
+    siteSaved(hostname, context.userId, getRequest().url);
   });
 
 export const deleteSite = createServerFn({ method: "POST" })

@@ -4,8 +4,8 @@
 # developer machines, and in CI. Extra arguments go to `playwright test`:
 #   bash scripts/visual-test.sh                      # compare
 #   bash scripts/visual-test.sh --update-snapshots   # rewrite baselines
-# The dev server runs inside the container with placeholder Clerk keys, so
-# real keys in .env.local don't change the signed-out header.
+# The dev server runs inside the container with placeholder values, so
+# real ones in .env.local don't change what the pages show.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

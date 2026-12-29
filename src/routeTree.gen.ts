@@ -15,12 +15,13 @@ import { Route as PublicRouteImport } from './routes/_public'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
+import { Route as AuthSignInRouteImport } from './routes/_auth.sign-in'
+import { Route as AuthSignUpRouteImport } from './routes/_auth.sign-up'
 import { Route as PublicIndexRouteImport } from './routes/_public.index'
 import { Route as PublicLegalRouteImport } from './routes/_public.legal'
-import { Route as AuthSignInSplatRouteImport } from './routes/_auth.sign-in.$'
-import { Route as AuthSignUpSplatRouteImport } from './routes/_auth.sign-up.$'
 import { Route as PublicHelpIndexRouteImport } from './routes/_public.help.index'
 import { Route as PublicHelpSlugRouteImport } from './routes/_public.help.$slug'
+import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
 import { Route as PublicHelpGuidesSlugRouteImport } from './routes/_public.help.guides.$slug'
 
 const AppRoute = AppRouteImport.update({
@@ -50,6 +51,16 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
+const AuthSignInRoute = AuthSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSignUpRoute = AuthSignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
+  getParentRoute: () => AuthRoute,
+} as any)
 const PublicIndexRoute = PublicIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -60,16 +71,6 @@ const PublicLegalRoute = PublicLegalRouteImport.update({
   path: '/legal',
   getParentRoute: () => PublicRoute,
 } as any)
-const AuthSignInSplatRoute = AuthSignInSplatRouteImport.update({
-  id: '/sign-in/$',
-  path: '/sign-in/$',
-  getParentRoute: () => AuthRoute,
-} as any)
-const AuthSignUpSplatRoute = AuthSignUpSplatRouteImport.update({
-  id: '/sign-up/$',
-  path: '/sign-up/$',
-  getParentRoute: () => AuthRoute,
-} as any)
 const PublicHelpIndexRoute = PublicHelpIndexRouteImport.update({
   id: '/help/',
   path: '/help/',
@@ -79,6 +80,11 @@ const PublicHelpSlugRoute = PublicHelpSlugRouteImport.update({
   id: '/help/$slug',
   path: '/help/$slug',
   getParentRoute: () => PublicRoute,
+} as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const PublicHelpGuidesSlugRoute = PublicHelpGuidesSlugRouteImport.update({
   id: '/help/guides/$slug',
@@ -91,10 +97,11 @@ export interface FileRoutesByFullPath {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard': typeof AppDashboardRoute
+  '/sign-in': typeof AuthSignInRoute
+  '/sign-up': typeof AuthSignUpRoute
   '/legal': typeof PublicLegalRoute
-  '/sign-in/$': typeof AuthSignInSplatRoute
-  '/sign-up/$': typeof AuthSignUpSplatRoute
   '/help/$slug': typeof PublicHelpSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/help/': typeof PublicHelpIndexRoute
   '/help/guides/$slug': typeof PublicHelpGuidesSlugRoute
 }
@@ -103,10 +110,11 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/dashboard': typeof AppDashboardRoute
+  '/sign-in': typeof AuthSignInRoute
+  '/sign-up': typeof AuthSignUpRoute
   '/legal': typeof PublicLegalRoute
-  '/sign-in/$': typeof AuthSignInSplatRoute
-  '/sign-up/$': typeof AuthSignUpSplatRoute
   '/help/$slug': typeof PublicHelpSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/help': typeof PublicHelpIndexRoute
   '/help/guides/$slug': typeof PublicHelpGuidesSlugRoute
 }
@@ -118,11 +126,12 @@ export interface FileRoutesById {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_auth/sign-in': typeof AuthSignInRoute
+  '/_auth/sign-up': typeof AuthSignUpRoute
   '/_public/legal': typeof PublicLegalRoute
   '/_public/': typeof PublicIndexRoute
-  '/_auth/sign-in/$': typeof AuthSignInSplatRoute
-  '/_auth/sign-up/$': typeof AuthSignUpSplatRoute
   '/_public/help/$slug': typeof PublicHelpSlugRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/_public/help/': typeof PublicHelpIndexRoute
   '/_public/help/guides/$slug': typeof PublicHelpGuidesSlugRoute
 }
@@ -133,10 +142,11 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/dashboard'
+    | '/sign-in'
+    | '/sign-up'
     | '/legal'
-    | '/sign-in/$'
-    | '/sign-up/$'
     | '/help/$slug'
+    | '/api/auth/$'
     | '/help/'
     | '/help/guides/$slug'
   fileRoutesByTo: FileRoutesByTo
@@ -145,10 +155,11 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/dashboard'
+    | '/sign-in'
+    | '/sign-up'
     | '/legal'
-    | '/sign-in/$'
-    | '/sign-up/$'
     | '/help/$slug'
+    | '/api/auth/$'
     | '/help'
     | '/help/guides/$slug'
   id:
@@ -159,11 +170,12 @@ export interface FileRouteTypes {
     | '/robots.txt'
     | '/sitemap.xml'
     | '/_app/dashboard'
+    | '/_auth/sign-in'
+    | '/_auth/sign-up'
     | '/_public/legal'
     | '/_public/'
-    | '/_auth/sign-in/$'
-    | '/_auth/sign-up/$'
     | '/_public/help/$slug'
+    | '/api/auth/$'
     | '/_public/help/'
     | '/_public/help/guides/$slug'
   fileRoutesById: FileRoutesById
@@ -174,6 +186,7 @@ export interface RootRouteChildren {
   PublicRoute: typeof PublicRouteWithChildren
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -220,6 +233,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_auth/sign-in': {
+      id: '/_auth/sign-in'
+      path: '/sign-in'
+      fullPath: '/sign-in'
+      preLoaderRoute: typeof AuthSignInRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/sign-up': {
+      id: '/_auth/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof AuthSignUpRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_public/': {
       id: '/_public/'
       path: '/'
@@ -234,20 +261,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicLegalRouteImport
       parentRoute: typeof PublicRoute
     }
-    '/_auth/sign-in/$': {
-      id: '/_auth/sign-in/$'
-      path: '/sign-in/$'
-      fullPath: '/sign-in/$'
-      preLoaderRoute: typeof AuthSignInSplatRouteImport
-      parentRoute: typeof AuthRoute
-    }
-    '/_auth/sign-up/$': {
-      id: '/_auth/sign-up/$'
-      path: '/sign-up/$'
-      fullPath: '/sign-up/$'
-      preLoaderRoute: typeof AuthSignUpSplatRouteImport
-      parentRoute: typeof AuthRoute
-    }
     '/_public/help/': {
       id: '/_public/help/'
       path: '/help'
@@ -261,6 +274,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/help/$slug'
       preLoaderRoute: typeof PublicHelpSlugRouteImport
       parentRoute: typeof PublicRoute
+    }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_public/help/guides/$slug': {
       id: '/_public/help/guides/$slug'
@@ -283,13 +303,13 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface AuthRouteChildren {
-  AuthSignInSplatRoute: typeof AuthSignInSplatRoute
-  AuthSignUpSplatRoute: typeof AuthSignUpSplatRoute
+  AuthSignInRoute: typeof AuthSignInRoute
+  AuthSignUpRoute: typeof AuthSignUpRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
-  AuthSignInSplatRoute: AuthSignInSplatRoute,
-  AuthSignUpSplatRoute: AuthSignUpSplatRoute,
+  AuthSignInRoute: AuthSignInRoute,
+  AuthSignUpRoute: AuthSignUpRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
@@ -319,6 +339,7 @@ const rootRouteChildren: RootRouteChildren = {
   PublicRoute: PublicRouteWithChildren,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

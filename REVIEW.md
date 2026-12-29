@@ -9,14 +9,17 @@ when reviewing a pull request:
   pages are fetched through `fetchPublicPage()` in `src/server/metadata.ts` so
   each redirect is validated, before anything fetches or screenshots them.
   Flag any new fetch or Browser Run call that skips them (SSRF).
-- Server functions that read or change user data call Clerk `auth()` and scope
-  every D1 query to `userId`.
+- Server functions that read or change user data use `authMiddleware`
+  (`src/server/middleware.ts`) and scope every D1 query to `userId`.
+- Better Auth serves only the endpoints listed in `src/server/auth.ts`. Codes
+  stay hashed, limited per IP and per inbox, and out of logs, and requesting
+  one answers the same whether or not the email has an account.
 - D1 queries use `.bind()` parameters, never string interpolation.
 - `/use` and `/i/*` are public, CORS-open endpoints. They answer in
-  `src/server.ts` before Clerk runs, which adds their CORS and security
+  `src/server.ts` before Start runs, which adds their CORS and security
   headers. They must not set cookies, and they
   must not expose per-user data.
-- No secrets or Clerk keys in client code. Public client values use `VITE_`.
+- No secrets in client code. Public client values use `VITE_`.
 
 ## Correctness
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SessionStart hook for Claude Code cloud sessions (see .claude/settings.json).
 # Installs dependencies, writes placeholder env values, and prepares local D1
-# so build, dev, and tests work without Cloudflare or Clerk credentials.
+# so build, dev, and tests work without Cloudflare credentials.
 # Local sessions skip it: your own machine is already set up.
 set -euo pipefail
 

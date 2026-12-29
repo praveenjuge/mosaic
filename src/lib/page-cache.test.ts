@@ -6,8 +6,6 @@ import {
   pageCacheKey,
 } from "./page-cache";
 
-const liveKey = "pk_live_placeholder";
-
 function request(path: string, init?: RequestInit) {
   return new Request(`https://mosaic.example${path}`, init);
 }
@@ -21,56 +19,48 @@ describe("isCacheablePageRequest", () => {
       "/help/use-the-mosaic-api",
       "/help/guides/nextjs",
     ]) {
-      expect(isCacheablePageRequest(request(path), liveKey)).toBe(true);
+      expect(isCacheablePageRequest(request(path))).toBe(true);
     }
     expect(
       isCacheablePageRequest(
-        request("/", { headers: { Cookie: "__client_uat=0; theme=dark" } }),
-        liveKey,
+        request("/", {
+          headers: { Cookie: "theme=dark; __client_uat=1760000000" },
+        }),
       ),
     ).toBe(true);
   });
 
   test("skips anything that might be signed in", () => {
     for (const cookie of [
-      "__session=abc",
-      "__session_Xy12=abc",
-      "__client_uat=1760000000",
-      "__client_uat_Xy12=1760000000",
-      "__clerk_db_jwt=abc",
+      "better-auth.session_token=abc",
+      "theme=dark; __Secure-better-auth.session_token=abc",
     ]) {
       expect(
-        isCacheablePageRequest(
-          request("/", { headers: { Cookie: cookie } }),
-          liveKey,
-        ),
+        isCacheablePageRequest(request("/", { headers: { Cookie: cookie } })),
       ).toBe(false);
     }
     expect(
       isCacheablePageRequest(
         request("/", { headers: { Authorization: "Bearer abc" } }),
-        liveKey,
       ),
     ).toBe(false);
   });
 
-  test("skips other paths, methods, queries, and development keys", () => {
+  test("skips other paths, methods, and queries", () => {
     for (const path of [
       "/sign-in",
       "/use",
       "/i/global/a.jpeg",
       "/help/guides/nextjs/extra",
       "/_serverFn/abc",
-      "/?__clerk_handshake=abc",
       "/help?utm_source=x&page=2",
       "/?q=abc",
     ]) {
-      expect(isCacheablePageRequest(request(path), liveKey)).toBe(false);
+      expect(isCacheablePageRequest(request(path))).toBe(false);
     }
-    expect(
-      isCacheablePageRequest(request("/", { method: "HEAD" }), liveKey),
-    ).toBe(false);
-    expect(isCacheablePageRequest(request("/"), "pk_test_abc")).toBe(false);
+    expect(isCacheablePageRequest(request("/", { method: "HEAD" }))).toBe(
+      false,
+    );
   });
 });
 
@@ -82,7 +72,7 @@ describe("tracking parameters", () => {
       "/?fbclid=abc",
       "/legal?ref=producthunt",
     ]) {
-      expect(isCacheablePageRequest(request(path), liveKey)).toBe(true);
+      expect(isCacheablePageRequest(request(path))).toBe(true);
       expect(isStorablePageRequest(request(path))).toBe(false);
     }
     expect(isStorablePageRequest(request("/help"))).toBe(true);

@@ -33,7 +33,7 @@ description: Add a D1 schema change to Mosaic as a new Wrangler migration, apply
 4. Update the code:
    - Types in `src/lib/types.ts`.
    - Queries take a `D1Queryable` and use `.bind()` parameters, never string
-     interpolation; user data stays scoped to Clerk's `userId`.
+     interpolation; user data stays scoped to the session's `userId`.
 
 5. Test: unit tests in `src/`, and an integration test in
    `tests/integration/` when behavior depends on the schema
