@@ -1,15 +1,6 @@
 import { CodeForm } from "@/components/auth/code-form";
 import { LoadingSpinner } from "@/components/spinner";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import {
   authErrorMessage,
   deleteAccount,
@@ -25,11 +16,11 @@ import { useState, useTransition } from "react";
 export function DeleteAccountDialog({
   email,
   open,
-  onOpenChange,
+  onClose,
 }: {
   email: string;
   open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
 }) {
   const [needsCode, setNeedsCode] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -57,46 +48,53 @@ export function DeleteAccountDialog({
     });
   };
 
+  if (!open) return null;
+  const close = () => {
+    onClose();
+    setNeedsCode(false);
+  };
+
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next);
-        if (!next) setNeedsCode(false);
-      }}
+    <Dialog
+      alert
+      title="Delete your account?"
+      description={
+        needsCode
+          ? `To confirm it's you, enter the code we sent to ${email}. Your account is deleted right after.`
+          : "This deletes your account and removes your saved websites. It can't be undone. Images already generated are shared and keep working."
+      }
+      onClose={close}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete your account?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {needsCode
-              ? `To confirm it's you, enter the code we sent to ${email}. Your account is deleted right after.`
-              : "This deletes your account and removes your saved websites. It can't be undone. Images already generated are shared and keep working."}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {needsCode ? (
-          <CodeForm
-            email={email}
-            submitLabel="Delete account"
-            onSignedIn={async () => {
-              const code = await tryDelete();
-              toast({ kind: "error", message: authErrorMessage(code ?? "") });
-            }}
-          />
-        ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-          {needsCode ? null : (
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={isPending}
-            >
-              {isPending ? <LoadingSpinner /> : "Yes, Delete"}
-            </Button>
-          )}
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      {needsCode ? (
+        <CodeForm
+          email={email}
+          submitLabel="Delete account"
+          onSignedIn={async () => {
+            const code = await tryDelete();
+            toast({ kind: "error", message: authErrorMessage(code ?? "") });
+          }}
+        />
+      ) : null}
+      <footer>
+        <button
+          type="button"
+          className="button outline"
+          onClick={close}
+          disabled={isPending}
+        >
+          Cancel
+        </button>
+        {needsCode ? null : (
+          <button
+            type="button"
+            className="button destructive"
+            onClick={handleDelete}
+            disabled={isPending}
+          >
+            {isPending ? <LoadingSpinner /> : "Yes, Delete"}
+          </button>
+        )}
+      </footer>
+    </Dialog>
   );
 }

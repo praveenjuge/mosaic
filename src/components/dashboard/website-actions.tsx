@@ -1,23 +1,48 @@
 import { LoadingSpinner } from "@/components/spinner";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Dialog } from "@/components/ui/dialog";
+import { Menu, MenuItem } from "@/components/ui/menu";
 import { useState, useTransition } from "react";
 import { Ellipsis, RefreshCcw, Trash } from "vadivam-react";
 import { useWebsiteActions } from "./use-website-actions";
+
+function ConfirmDialog({
+  title,
+  description,
+  confirmLabel,
+  isPending,
+  onConfirm,
+  onClose,
+}: {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  isPending: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Dialog alert title={title} description={description} onClose={onClose}>
+      <footer>
+        <button
+          type="button"
+          className="button outline"
+          onClick={onClose}
+          disabled={isPending}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="button destructive"
+          onClick={onConfirm}
+          disabled={isPending}
+        >
+          {isPending ? <LoadingSpinner /> : confirmLabel}
+        </button>
+      </footer>
+    </Dialog>
+  );
+}
 
 interface WebsiteActionsProps {
   websiteId: number;
@@ -50,88 +75,58 @@ export function WebsiteActions({
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm">
-            <Ellipsis className="stroke-2" />
-            <span className="sr-only">Actions</span>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="min-w-48!">
-          <DropdownMenuItem
-            disabled={imageCount === 0}
-            onClick={() => {
-              setRegenerateOpen(true);
-            }}
-          >
-            <RefreshCcw className="stroke-2" />
-            Regenerate images
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            variant="destructive"
-            onClick={() => {
-              setDeleteOpen(true);
-            }}
-          >
-            <Trash className="stroke-2" />
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Menu
+        label="Actions"
+        trigger={<Ellipsis />}
+        triggerClass="button ghost icon-only"
+      >
+        <MenuItem
+          disabled={imageCount === 0}
+          onClick={() => {
+            setRegenerateOpen(true);
+          }}
+        >
+          <RefreshCcw />
+          Regenerate images
+        </MenuItem>
+        <MenuItem
+          className="destructive"
+          onClick={() => {
+            setDeleteOpen(true);
+          }}
+        >
+          <Trash />
+          Delete
+        </MenuItem>
+      </Menu>
 
-      <AlertDialog open={regenerateOpen} onOpenChange={setRegenerateOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              Regenerate images for {currentUrl}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              This marks all {imageCount}{" "}
-              {imageCount === 1 ? "image" : "images"} for this website out of
-              date. Each page gets a new screenshot the next time it is
-              requested, and its current image keeps serving until then. To
-              refresh a single page right away, use Regenerate on its image.
-              Images are shared, so this also refreshes them for any other
-              Mosaic user who saved this hostname.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isRegenerating}>
-              Cancel
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              onClick={handleRegenerateAction}
-              disabled={isRegenerating}
-            >
-              {isRegenerating ? <LoadingSpinner /> : "Yes, Regenerate"}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {regenerateOpen ? (
+        <ConfirmDialog
+          title={`Regenerate images for ${currentUrl}?`}
+          description={`This marks all ${imageCount} ${
+            imageCount === 1 ? "image" : "images"
+          } for this website out of date. Each page gets a new screenshot the next time it is requested, and its current image keeps serving until then. To refresh a single page right away, use Regenerate on its image. Images are shared, so this also refreshes them for any other Mosaic user who saved this hostname.`}
+          confirmLabel="Yes, Regenerate"
+          isPending={isRegenerating}
+          onConfirm={handleRegenerateAction}
+          onClose={() => {
+            setRegenerateOpen(false);
+          }}
+        />
+      ) : null}
 
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Website {currentUrl}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This removes the website from your account. Shared cached images
-              are unaffected and continue refreshing automatically while any
-              Mosaic user has this hostname saved.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            <Button
-              variant="destructive"
-              onClick={handleDeleteAction}
-              disabled={isDeleting}
-            >
-              {isDeleting ? <LoadingSpinner /> : "Yes, Delete"}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {deleteOpen ? (
+        <ConfirmDialog
+          title={`Delete Website ${currentUrl}?`}
+          description="This removes the website from your account. Shared cached images are unaffected and continue refreshing automatically while any Mosaic user has this hostname saved."
+          confirmLabel="Yes, Delete"
+          isPending={isDeleting}
+          onConfirm={handleDeleteAction}
+          onClose={() => {
+            setDeleteOpen(false);
+          }}
+        />
+      ) : null}
     </>
   );
 }

@@ -1,0 +1,491 @@
+/* Shared parts: buttons, inputs, cards, dialogs, menus, and toasts. */
+
+/* A `button` or `a`. Add `outline`, `ghost`, or `destructive`, and `sm`,
+   `lg`, or `icon-only`. */
+.button {
+  --shadow: 0 0 transparent;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  height: 2rem;
+  padding-inline: 0.625rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background-clip: padding-box;
+  box-shadow: var(--shadow);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: var(--leading-sm);
+  white-space: nowrap;
+  user-select: none;
+  outline: none;
+  transition: all 0.15s var(--ease);
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+    pointer-events: none;
+  }
+
+  &:not(.outline, .ghost, .destructive) {
+    --shadow: var(--shadow-xs);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  &.outline {
+    --shadow: var(--shadow-xs);
+    border-color: light-dark(var(--border), var(--input));
+    background-color: light-dark(var(--background), var(--input-fill));
+  }
+
+  &.destructive {
+    --focus: var(--destructive-focus);
+    background-color: var(--destructive-soft);
+    color: var(--destructive);
+  }
+
+  &.sm {
+    gap: 0.25rem;
+    height: 1.75rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.8rem;
+
+    svg {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+  }
+
+  &.lg {
+    gap: 0.5rem;
+    height: 2.5rem;
+    padding-inline: 1rem;
+
+    &:has(> svg:last-child) {
+      padding-right: 0.75rem;
+    }
+  }
+
+  &.icon-only {
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border-radius: var(--radius-sm);
+  }
+
+  &:focus-visible {
+    border-color: var(--ring);
+    box-shadow:
+      0 0 0 3px var(--focus),
+      var(--shadow);
+  }
+
+  &.outline:focus-visible {
+    border-color: light-dark(var(--ring), var(--input));
+  }
+
+  &.destructive:focus-visible {
+    border-color: color-mix(in oklab, var(--destructive) 40%, transparent);
+  }
+
+  &:active:not([aria-haspopup]) {
+    translate: 0 1px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  &.ghost[aria-expanded="true"] {
+    background-color: var(--muted);
+  }
+}
+
+label {
+  font-weight: 500;
+  line-height: 1;
+  user-select: none;
+}
+
+input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.25rem 0.625rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  outline: none;
+  transition: var(--transition-colors);
+
+  &::placeholder {
+    color: var(--muted-foreground);
+  }
+
+  &:disabled {
+    background-color: color-mix(in oklab, var(--input) 50%, transparent);
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+/* The box around an input: on the `input` itself, or on a wrapper that also
+   holds text and lights up while the input inside has focus. */
+.input {
+  height: 2rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background-color: var(--input-fill);
+
+  &:focus-within {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px var(--focus);
+  }
+
+  &[aria-invalid="true"] {
+    border-color: light-dark(
+      var(--destructive),
+      color-mix(in oklab, var(--destructive) 50%, transparent)
+    );
+    box-shadow: 0 0 0 3px var(--destructive-focus);
+  }
+}
+
+.input-group {
+  display: flex;
+  align-items: center;
+
+  span {
+    padding-inline: 0.625rem;
+    border-right: 1px solid var(--border);
+    color: var(--muted-foreground);
+    user-select: none;
+  }
+
+  input {
+    height: 100%;
+  }
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.error {
+  color: var(--destructive);
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-xs);
+}
+
+/* Rows with a line between them. */
+.divided > :not(:last-child) {
+  border-bottom: 1px solid var(--border);
+}
+
+/* The number in front of a step. */
+.step-number {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--border);
+  border-radius: calc(infinity * 1px);
+  color: var(--muted-foreground);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  line-height: var(--leading-xs);
+}
+
+.dot {
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: calc(infinity * 1px);
+  background: var(--brand);
+
+  &.subdued {
+    background: color-mix(in oklab, var(--muted-foreground) 40%, transparent);
+  }
+}
+
+.skeleton {
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Dialogs and menus fade and grow in. */
+dialog,
+[role="menu"] {
+  background: var(--popover);
+  color: var(--foreground);
+  outline: none;
+  transition:
+    opacity 0.1s var(--ease),
+    scale 0.1s var(--ease);
+}
+
+dialog {
+  width: 100%;
+  max-width: calc(100% - 2rem);
+  margin: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+
+  &[open] {
+    display: grid;
+  }
+
+  &::backdrop {
+    background: rgb(0 0 0 / 10%);
+    backdrop-filter: blur(4px);
+    transition: opacity 0.1s var(--ease);
+  }
+
+  > header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  h2 {
+    font-size: 1rem;
+    line-height: 1;
+    overflow-wrap: anywhere;
+  }
+
+  > .button.icon-only {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+  }
+
+  > footer {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+    margin: 0 -1rem -1rem;
+    padding: 1rem;
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    background: var(--muted-half);
+  }
+}
+
+dialog[role="alertdialog"] {
+  max-width: 20rem;
+
+  > header {
+    align-items: center;
+    gap: 0.375rem;
+    text-align: center;
+  }
+
+  h2 {
+    line-height: 1.5;
+  }
+
+  header p {
+    text-wrap: balance;
+  }
+}
+
+/* The component places it with `top` and `left`. */
+[role="menu"] {
+  inset: auto;
+  min-width: 12rem;
+  max-height: calc(100dvh - 1rem);
+  padding: 0.25rem;
+  overflow: hidden auto;
+  border-radius: var(--radius);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 4px 6px -1px rgb(0 0 0 / 10%),
+    0 2px 4px -2px rgb(0 0 0 / 10%);
+
+  hr {
+    height: 1px;
+    margin: 0.25rem -0.25rem;
+    background: var(--border);
+  }
+}
+
+[role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: 100%;
+  padding: 0.25rem 0.375rem;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  outline: none;
+  cursor: default;
+  user-select: none;
+
+  &:focus {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  &.destructive {
+    color: var(--destructive);
+
+    &:focus {
+      background: var(--destructive-soft);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+    pointer-events: none;
+  }
+}
+
+@starting-style {
+  dialog[open],
+  [role="menu"]:popover-open {
+    opacity: 0;
+    scale: 0.95;
+  }
+
+  dialog::backdrop {
+    opacity: 0;
+  }
+}
+
+.toasts {
+  inset: auto 1rem 1rem auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 22.5rem;
+  max-width: calc(100vw - 2rem);
+  overflow: visible;
+  background: transparent;
+  color: var(--foreground);
+
+  &:popover-open {
+    display: flex;
+  }
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--popover);
+    box-shadow:
+      0 10px 15px -3px rgb(0 0 0 / 10%),
+      0 4px 6px -4px rgb(0 0 0 / 10%);
+    line-height: 1rem;
+    transition:
+      opacity 0.2s var(--ease),
+      translate 0.2s var(--ease);
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+}
+
+@media (hover: hover) {
+  .button:hover {
+    &:not(.outline, .ghost, .destructive) {
+      background-color: color-mix(in oklab, var(--primary) 85%, transparent);
+    }
+
+    &.outline {
+      background-color: light-dark(
+        var(--muted),
+        color-mix(in oklab, var(--input) 50%, transparent)
+      );
+    }
+
+    &.ghost {
+      background-color: light-dark(var(--muted), var(--muted-half));
+    }
+
+    &.destructive {
+      background-color: var(--destructive-hover);
+    }
+  }
+
+  [role="menuitem"]:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+
+    &.destructive {
+      background: var(--destructive-soft);
+      color: var(--destructive);
+    }
+  }
+}
+
+@media (width >= 40rem) {
+  dialog,
+  dialog[role="alertdialog"] {
+    max-width: 24rem;
+  }
+
+  dialog[role="alertdialog"] > header {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  dialog > footer {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}
+
+@media (width >= 48rem) {
+  input {
+    font-size: 0.875rem;
+    line-height: var(--leading-sm);
+  }
+
+  dialog[role="alertdialog"] header p {
+    text-wrap: pretty;
+  }
+}

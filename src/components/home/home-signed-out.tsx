@@ -1,8 +1,6 @@
 import { SignUpLink } from "@/components/auth/auth-links";
 import CTA from "@/components/home/cta";
 import FAQ from "@/components/home/faq";
-import { inlineLinkClass } from "@/components/inline-link";
-import { Button } from "@/components/ui/button";
 import { support_email } from "@/lib/constants";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "vadivam-react";
@@ -14,32 +12,30 @@ import { landingSections } from "./sections";
 
 function HeroSection() {
   return (
-    <section className="relative isolate flex flex-col items-center text-center">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -top-28 -z-10 mx-auto h-112 max-w-4xl bg-[radial-gradient(closest-side,var(--brand-muted),transparent)] opacity-80"
-      />
-      <p className="text-muted-foreground bg-background mb-6 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium shadow-xs">
-        <span className="bg-brand size-1.5 rounded-full" aria-hidden="true" />
+    <section className="hero glow">
+      <p className="pill">
+        <span className="dot" aria-hidden="true" />
         Open Graph images, automated
       </p>
-      <h1 className="max-w-3xl text-4xl font-semibold tracking-tighter text-balance sm:text-5xl md:text-6xl md:leading-[1.05]">
+      <h1>
         Instant beautiful OG images{" "}
-        <span className="text-muted-foreground">from your website.</span>
+        <span className="muted">from your website.</span>
       </h1>
-      <p className="text-muted-foreground mt-5 max-w-xl text-base text-balance md:text-lg">
+      <p className="lead">
         Mosaic screenshots your pages and serves them as link previews for X,
         LinkedIn, Slack, and everywhere else. One meta tag, no design work.
       </p>
-      <div className="mt-8 flex flex-col gap-2.5 sm:flex-row">
-        <SignUpLink size="lg" icon={<ArrowRight data-icon="inline-end" />}>
+      <div className="actions">
+        <SignUpLink className="button lg" icon={<ArrowRight />}>
           Start for free
         </SignUpLink>
-        <Button asChild variant="outline" size="lg">
-          <Link to="/" hash={landingSections.howItWorks}>
-            See how it works
-          </Link>
-        </Button>
+        <Link
+          to="/"
+          hash={landingSections.howItWorks}
+          className="button outline lg"
+        >
+          See how it works
+        </Link>
       </div>
     </section>
   );
@@ -47,21 +43,18 @@ function HeroSection() {
 
 function FAQSection() {
   return (
-    <section
-      id="faq"
-      className="grid gap-10 md:grid-cols-[1fr_1.6fr] md:gap-16"
-    >
+    <section id="faq" className="faq">
       <SectionHeading
         eyebrow="FAQ"
         title="Questions, answered"
         description={
           <>
             Can&apos;t find what you need? Browse the{" "}
-            <Link to="/help" className={inlineLinkClass}>
+            <Link to="/help" className="link">
               help center
             </Link>{" "}
             or{" "}
-            <a href={`mailto:${support_email}`} className={inlineLinkClass}>
+            <a href={`mailto:${support_email}`} className="link">
               email us
             </a>
             .
@@ -75,8 +68,8 @@ function FAQSection() {
 
 export default function HomeSignedOut() {
   return (
-    <div className="flex flex-col gap-28 md:gap-36">
-      <div className="flex flex-col gap-14 md:gap-16">
+    <div className="home">
+      <div>
         <HeroSection />
         <OGImageDemo />
       </div>

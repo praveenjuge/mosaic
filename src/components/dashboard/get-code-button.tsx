@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button";
 import { lazy, Suspense, useState, type ComponentProps } from "react";
 
 const WebsiteCodeDialog = lazy(() =>
@@ -17,13 +16,14 @@ export function GetCodeButton({
   pageUrl,
   ...buttonProps
 }: { hostname: string; pageUrl?: string } & Omit<
-  ComponentProps<typeof Button>,
+  ComponentProps<"button">,
   "onClick"
 >) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button
+      <button
+        type="button"
         {...buttonProps}
         onClick={() => {
           setOpen(true);

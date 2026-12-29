@@ -2,15 +2,7 @@ import AddWebsite from "@/components/dashboard/add-website";
 import { GetCodeButton } from "@/components/dashboard/get-code-button";
 import { WebsiteActions } from "@/components/dashboard/website-actions";
 import { RelativeTime } from "@/components/relative-time";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Skeleton } from "@/components/skeleton";
 import { formatNumber } from "@/lib/format";
 import {
   ANALYTICS_DAYS,
@@ -30,8 +22,8 @@ function Requests({
   hostname: string;
 }) {
   return matchAnalytics(analytics, {
-    loading: () => <Skeleton className="h-4 w-10" />,
-    unavailable: () => <span className="text-muted-foreground">—</span>,
+    loading: () => <Skeleton height="1rem" width="2.5rem" />,
+    unavailable: () => <span className="muted">—</span>,
     // `hasOwn`, so a hostname can never match an inherited property.
     ready: ({ sites }) => (
       <>
@@ -54,51 +46,42 @@ function WebsiteRow({
   const faviconUrl = `https://www.google.com/s2/favicons?domain=${fullUrl}&sz=64`;
 
   return (
-    <TableRow>
-      <TableCell className="pl-5">
-        <div className="flex items-center gap-3">
-          <span className="bg-muted grid size-7 shrink-0 place-items-center rounded-md border">
-            <img
-              src={faviconUrl}
-              alt=""
-              className="size-3.5"
-              width={14}
-              height={14}
-            />
+    <tr>
+      <td>
+        <div className="site">
+          <span>
+            <img src={faviconUrl} alt="" width={14} height={14} />
           </span>
           <a
             href={fullUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="max-w-40 truncate font-medium hover:underline sm:max-w-xs"
+            className="truncate"
           >
             {website.url_base}
           </a>
         </div>
-      </TableCell>
-      <TableCell className="hidden tabular-nums sm:table-cell">
-        {formatNumber(website.image_count)}
-      </TableCell>
-      <TableCell className="hidden tabular-nums md:table-cell">
+      </td>
+      <td className="number">{formatNumber(website.image_count)}</td>
+      <td className="number">
         <Requests analytics={analytics} hostname={website.url_base} />
-      </TableCell>
-      <TableCell className="text-muted-foreground hidden lg:table-cell">
+      </td>
+      <td className="muted">
         {website.last_generated_at ? (
           <RelativeTime timestamp={website.last_generated_at} />
         ) : (
           "Never"
         )}
-      </TableCell>
-      <TableCell className="pr-3">
-        <div className="flex items-center justify-end gap-1">
+      </td>
+      <td>
+        <div className="actions">
           <GetCodeButton
             hostname={website.url_base}
-            variant="outline"
-            size="sm"
+            className="button outline sm"
             aria-label="Get code"
           >
             <Code />
-            <span className="hidden sm:inline">Get code</span>
+            <span className="wide-only">Get code</span>
           </GetCodeButton>
           <WebsiteActions
             websiteId={website.id}
@@ -106,8 +89,8 @@ function WebsiteRow({
             imageCount={website.image_count}
           />
         </div>
-      </TableCell>
-    </TableRow>
+      </td>
+    </tr>
   );
 }
 
@@ -124,32 +107,30 @@ export function DashboardWebsitesTable({
       description="Pages on these hostnames get OG images from Mosaic."
       action={<AddWebsite />}
     >
-      <Table>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent!">
-            <TableHead className="pl-5">Website</TableHead>
-            <TableHead className="hidden sm:table-cell">OG images</TableHead>
-            <TableHead className="hidden md:table-cell">
-              Requests ({ANALYTICS_DAYS}d)
-            </TableHead>
-            <TableHead className="hidden lg:table-cell">
-              Last generated
-            </TableHead>
-            <TableHead className="pr-5 text-right!">
-              <span className="sr-only">Actions</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {websites.map((website) => (
-            <WebsiteRow
-              key={website.id}
-              website={website}
-              analytics={analytics}
-            />
-          ))}
-        </TableBody>
-      </Table>
+      <div className="websites">
+        <table>
+          <thead>
+            <tr>
+              <th>Website</th>
+              <th>OG images</th>
+              <th>Requests ({ANALYTICS_DAYS}d)</th>
+              <th>Last generated</th>
+              <th>
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {websites.map((website) => (
+              <WebsiteRow
+                key={website.id}
+                website={website}
+                analytics={analytics}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
     </DashboardPanel>
   );
 }

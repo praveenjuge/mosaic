@@ -1,23 +1,22 @@
-import { Button } from "@/components/ui/button";
 import { access_request_url, signUpsOpen } from "@/lib/constants";
 import { Link } from "@tanstack/react-router";
-import type { ComponentProps, ReactNode } from "react";
-
-type AuthLinkProps = Pick<
-  ComponentProps<typeof Button>,
-  "variant" | "size" | "className"
->;
+import type { ReactNode } from "react";
 
 export function SignInLink({
+  className,
   children,
-  ...props
-}: AuthLinkProps & { children: ReactNode }) {
+}: {
+  className: string;
+  children: ReactNode;
+}) {
   return (
-    <Button asChild {...props}>
-      <Link to="/sign-in" search={{ redirect_url: undefined }}>
-        {children}
-      </Link>
-    </Button>
+    <Link
+      to="/sign-in"
+      search={{ redirect_url: undefined }}
+      className={className}
+    >
+      {children}
+    </Link>
   );
 }
 
@@ -27,24 +26,26 @@ export function SignInLink({
  * closed.
  */
 export function SignUpLink({
+  className,
   children,
   icon,
-  ...props
-}: AuthLinkProps & { children: ReactNode; icon?: ReactNode }) {
+}: {
+  className: string;
+  children: ReactNode;
+  icon?: ReactNode;
+}) {
   if (signUpsOpen) {
     return (
-      <SignInLink {...props}>
+      <SignInLink className={className}>
         {children}
         {icon}
       </SignInLink>
     );
   }
   return (
-    <Button asChild {...props}>
-      <a href={access_request_url}>
-        Request access
-        {icon}
-      </a>
-    </Button>
+    <a href={access_request_url} className={className}>
+      Request access
+      {icon}
+    </a>
   );
 }

@@ -1,7 +1,4 @@
 import { LoadingSpinner } from "@/components/spinner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   authErrorMessage,
   requestSignInCode,
@@ -14,7 +11,7 @@ const RESEND_SECONDS = 30;
 
 export function FormError({ id, children }: { id: string; children: string }) {
   return (
-    <p id={id} role="alert" className="text-destructive text-sm">
+    <p id={id} role="alert" className="error">
       {children}
     </p>
   );
@@ -75,15 +72,15 @@ export function CodeForm({
 
   return (
     <form
-      className="grid gap-4"
+      className="form"
       onSubmit={(event) => {
         event.preventDefault();
         submit(code);
       }}
     >
-      <div className="grid gap-2">
-        <Label htmlFor={inputId}>Sign-in code</Label>
-        <Input
+      <div className="field">
+        <label htmlFor={inputId}>Sign-in code</label>
+        <input
           id={inputId}
           name="code"
           type="text"
@@ -93,7 +90,7 @@ export function CodeForm({
           required
           pattern={`[0-9]{${SIGN_IN_CODE_LENGTH}}`}
           title={`The ${SIGN_IN_CODE_LENGTH} digits from the email`}
-          className="tabular-nums"
+          className="input number"
           value={code}
           readOnly={isPending}
           aria-invalid={error ? true : undefined}
@@ -109,18 +106,17 @@ export function CodeForm({
         />
         {error ? <FormError id={errorId}>{error}</FormError> : null}
       </div>
-      <Button type="submit" className="w-full" disabled={isPending}>
+      <button type="submit" className="button" disabled={isPending}>
         {isPending ? <LoadingSpinner /> : submitLabel}
-      </Button>
-      <Button
+      </button>
+      <button
         type="button"
-        variant="ghost"
-        className="w-full"
+        className="button ghost"
         disabled={isPending || resendIn > 0}
         onClick={resend}
       >
         {resendIn > 0 ? `Resend code in ${resendIn}s` : "Resend code"}
-      </Button>
+      </button>
     </form>
   );
 }

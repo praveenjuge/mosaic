@@ -19,10 +19,10 @@ function Dashboard({
   analytics: DashboardAnalytics | null;
 }) {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="dashboard">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <h1 className="title">Dashboard</h1>
+        <p className="muted">
           Your websites and the link previews Mosaic serves for them.
         </p>
       </header>
@@ -30,18 +30,17 @@ function Dashboard({
         websites={dashboardStats.websites}
         analytics={analytics}
       />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <DashboardTraffic analytics={analytics} className="lg:col-span-2" />
+      <div className="columns">
+        <DashboardTraffic analytics={analytics} />
         <DashboardUsage budget={dashboardStats.budget} />
       </div>
       <DashboardWebsitesTable
         websites={dashboardStats.websites}
         analytics={analytics}
       />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="columns">
         <DashboardLatestImages
           latestScreenshots={dashboardStats.latest_screenshots}
-          className="lg:col-span-2"
         />
         <DashboardTopPages analytics={analytics} />
       </div>

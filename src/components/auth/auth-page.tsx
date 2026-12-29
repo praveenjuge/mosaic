@@ -1,11 +1,6 @@
 import { CodeForm, FormError } from "@/components/auth/code-form";
-import { containerClass } from "@/components/container";
-import { inlineLinkClass } from "@/components/inline-link";
 import Logo from "@/components/logo";
 import { LoadingSpinner } from "@/components/spinner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { sanitizeRedirectPath } from "@/lib/auth";
 import { authErrorMessage, requestSignInCode } from "@/lib/auth-client";
 import {
@@ -13,25 +8,16 @@ import {
   access_request_url,
   signUpsOpen,
 } from "@/lib/constants";
-import { cn } from "@/lib/utils";
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 
 function AuthPageShell({ children }: { children: ReactNode }) {
   return (
-    <div className="bg-surface relative isolate flex min-h-screen flex-col">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-96 max-w-3xl bg-[radial-gradient(closest-side,var(--brand-muted),transparent)]"
-      />
-      <header
-        className={cn(containerClass, "flex h-14 items-center justify-center")}
-      >
+    <div className="auth-page glow">
+      <header>
         <Logo />
       </header>
-      <main className="mx-auto flex w-full max-w-sm flex-1 items-center justify-center px-4 pt-6 pb-20">
-        <div className="bg-background grid w-full gap-6 rounded-2xl border p-6 shadow-xs">
-          {children}
-        </div>
+      <main>
+        <div>{children}</div>
       </main>
     </div>
   );
@@ -53,10 +39,11 @@ function EmailForm({ onSent }: { onSent: (email: string) => void }) {
   };
 
   return (
-    <form className="grid gap-4" onSubmit={handleSubmit}>
-      <div className="grid gap-2">
-        <Label htmlFor="email">Email</Label>
-        <Input
+    <form className="form" onSubmit={handleSubmit}>
+      <div className="field">
+        <label htmlFor="email">Email</label>
+        <input
+          className="input"
           id="email"
           name="email"
           type="email"
@@ -70,18 +57,18 @@ function EmailForm({ onSent }: { onSent: (email: string) => void }) {
         />
         {error ? <FormError id="email-error">{error}</FormError> : null}
       </div>
-      <Button type="submit" className="w-full" disabled={isPending}>
+      <button type="submit" className="button" disabled={isPending}>
         {isPending ? <LoadingSpinner /> : "Email me a code"}
-      </Button>
+      </button>
     </form>
   );
 }
 
 function Heading({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="grid gap-1.5 text-center">
-      <h1 className="text-lg font-semibold tracking-tight">{title}</h1>
-      <p className="text-muted-foreground text-sm text-balance">{children}</p>
+    <div className="intro">
+      <h1>{title}</h1>
+      <p className="muted">{children}</p>
     </div>
   );
 }
@@ -97,12 +84,10 @@ export function AuthPage({ redirectUrl }: { redirectUrl?: string }) {
           {signUpsOpen
             ? "We sent a code to "
             : "If this email has access, a code is on its way to "}
-          <span className="text-foreground font-medium wrap-anywhere">
-            {email}
-          </span>
-          . It expires in {SIGN_IN_CODE_TTL_MINUTES} minutes.
+          <strong>{email}</strong>. It expires in {SIGN_IN_CODE_TTL_MINUTES}{" "}
+          minutes.
         </Heading>
-        <div className="grid gap-2">
+        <div className="field">
           <CodeForm
             email={email}
             submitLabel="Sign in"
@@ -112,15 +97,15 @@ export function AuthPage({ redirectUrl }: { redirectUrl?: string }) {
               return new Promise(() => {});
             }}
           />
-          <Button
-            variant="ghost"
-            className="w-full"
+          <button
+            type="button"
+            className="button ghost"
             onClick={() => {
               setEmail(undefined);
             }}
           >
             Use a different email
-          </Button>
+          </button>
         </div>
       </AuthPageShell>
     );
@@ -133,9 +118,9 @@ export function AuthPage({ redirectUrl }: { redirectUrl?: string }) {
       </Heading>
       <EmailForm onSent={setEmail} />
       {signUpsOpen ? null : (
-        <p className="text-muted-foreground text-center text-sm">
+        <p className="intro muted">
           New here?{" "}
-          <a href={access_request_url} className={inlineLinkClass}>
+          <a href={access_request_url} className="link">
             Request access
           </a>
         </p>

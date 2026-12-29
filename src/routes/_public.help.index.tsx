@@ -1,6 +1,5 @@
 import Guides, { guidesTitle } from "@/components/help/guides";
 import { PageHeader } from "@/components/page-header";
-import { buttonVariants } from "@/components/ui/button";
 import { author_x_url, support_email } from "@/lib/constants";
 import { guideLinks, helpCategories, type HelpCategory } from "@/lib/content";
 import { buildSeoMeta } from "@/lib/seo";
@@ -30,8 +29,8 @@ function HelpSection({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-muted-foreground text-sm font-medium">{title}</h2>
+    <section className="help-section">
+      <h2 className="muted">{title}</h2>
       {children}
     </section>
   );
@@ -40,26 +39,17 @@ function HelpSection({
 function CategoryList({ category }: { category: HelpCategory }) {
   return (
     <HelpSection title={category.category}>
-      <ul className="bg-card divide-y overflow-hidden rounded-xl border shadow-xs">
+      <ul className="card link-list divided">
         {category.entries.map((entry) => (
           <li key={entry.slug}>
-            <Link
-              to="/help/$slug"
-              params={{ slug: entry.slug }}
-              className="group hover:bg-muted/50 flex items-center gap-4 px-4 py-3.5 transition-colors"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{entry.title}</p>
+            <Link to="/help/$slug" params={{ slug: entry.slug }}>
+              <div>
+                <p className="medium">{entry.title}</p>
                 {entry.description ? (
-                  <p className="text-muted-foreground mt-0.5 truncate text-sm">
-                    {entry.description}
-                  </p>
+                  <p className="truncate muted">{entry.description}</p>
                 ) : null}
               </div>
-              <ChevronRight
-                className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
+              <ChevronRight size={16} aria-hidden="true" />
             </Link>
           </li>
         ))}
@@ -70,16 +60,16 @@ function CategoryList({ category }: { category: HelpCategory }) {
 
 function ContactSection() {
   return (
-    <section className="bg-surface flex flex-col items-start justify-between gap-4 rounded-2xl border p-6 sm:flex-row sm:items-center">
+    <section className="contact">
       <div>
-        <h2 className="font-medium">Still need help?</h2>
-        <p className="text-muted-foreground mt-1 text-sm">
+        <h2>Still need help?</h2>
+        <p className="muted">
           Can&apos;t find what you&apos;re looking for? Get in touch with
           support.
         </p>
       </div>
-      <div className="flex gap-2">
-        <a href={`mailto:${support_email}`} className={buttonVariants()}>
+      <div>
+        <a href={`mailto:${support_email}`} className="button">
           <Mail />
           Email support
         </a>
@@ -87,7 +77,7 @@ function ContactSection() {
           href={author_x_url}
           target="_blank"
           rel="noopener noreferrer"
-          className={buttonVariants({ variant: "outline" })}
+          className="button outline"
         >
           Message on X
         </a>
@@ -98,7 +88,7 @@ function ContactSection() {
 
 function HelpPage() {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-12">
+    <div className="page">
       <PageHeader title={helpTitle} description={helpDescription} />
       <HelpSection title={guidesTitle}>
         <Guides guides={guideLinks} />

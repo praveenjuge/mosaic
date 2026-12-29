@@ -1,0 +1,145 @@
+/* Rendered content Markdown (src/components/prose.tsx): the elements that
+   content files use. Spacing is in `em`, so it follows each text size. */
+
+.prose {
+  --prose-heading: light-dark(oklch(0.205 0 0), #fff);
+  color: light-dark(oklch(0.371 0 0), oklch(0.87 0 0));
+  font-size: 1rem;
+  line-height: 1.75;
+
+  p,
+  ol,
+  ul {
+    margin-block: 1.25em;
+  }
+
+  a {
+    color: var(--prose-heading);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  strong {
+    color: var(--prose-heading);
+    font-weight: 600;
+  }
+
+  ol,
+  ul {
+    padding-left: 1.625em;
+  }
+
+  ol {
+    list-style: decimal;
+  }
+
+  ul {
+    list-style: disc;
+  }
+
+  li {
+    margin-block: 0.5em;
+    padding-left: 0.375em;
+
+    &::marker {
+      color: light-dark(oklch(0.556 0 0), oklch(0.708 0 0));
+    }
+  }
+
+  ul > li::marker {
+    color: light-dark(oklch(0.87 0 0), oklch(0.439 0 0));
+  }
+
+  h2,
+  h3 {
+    color: var(--prose-heading);
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+
+  h2 {
+    margin-block: 2.5rem 1em;
+    line-height: 1.4;
+  }
+
+  h3 {
+    margin-block: 1.6em 0.6em;
+    line-height: 1.6;
+  }
+
+  code {
+    color: var(--prose-heading);
+    font-size: 0.875em;
+    font-weight: 600;
+  }
+
+  pre {
+    margin-block: 1.71429em;
+    padding: 0.857143em 1.14286em;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: light-dark(oklch(0.269 0 0), rgb(0 0 0 / 50%));
+    color: light-dark(oklch(0.922 0 0), oklch(0.87 0 0));
+    font-size: 0.875em;
+    line-height: 1.71429;
+
+    code {
+      color: inherit;
+      font-size: inherit;
+      font-weight: inherit;
+    }
+  }
+
+  img {
+    margin-block: 2em;
+  }
+
+  /* `:where`, so the margin resets below still win. */
+  &:where(.compact) {
+    font-size: 0.875rem;
+    line-height: 1.71429;
+
+    p,
+    ol,
+    ul {
+      margin-block: 1.14286em;
+    }
+
+    ol,
+    ul {
+      padding-left: 1.57143em;
+    }
+
+    li {
+      margin-block: 0.285714em;
+      padding-left: 0.428571em;
+    }
+
+    h2 {
+      margin-bottom: 0.8em;
+    }
+
+    h3 {
+      margin-block: 1.55556em 0.444444em;
+      font-size: 1.28571em;
+      line-height: 1.55556;
+    }
+
+    code {
+      font-size: 0.857143em;
+    }
+  }
+
+  h2 + *,
+  h3 + *,
+  > :first-child:not(h2) {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}

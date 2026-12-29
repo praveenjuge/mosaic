@@ -4,7 +4,6 @@ import { getRouteAuth, rememberRouteAuth } from "@/lib/auth";
 import { website_name } from "@/lib/constants";
 import { describePage, organizationJsonLdScript } from "@/lib/seo";
 import { themeScript } from "@/lib/theme";
-import { cn } from "@/lib/utils";
 import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import {
   HeadContent,
@@ -62,7 +61,7 @@ export const Route = createRootRoute({
   notFoundComponent: () => (
     <>
       <Header />
-      <main className="flex flex-1 flex-col">
+      <main>
         <NotFound />
       </main>
       <Footer />
@@ -88,21 +87,13 @@ function RootComponent() {
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={cn(
-        "touch-manipulation font-sans antialiased",
-        "font-features-['ss02','ss03','ss04','ss07','ss08','ss09']",
-        "[text-rendering:optimizeLegibility]",
-      )}
-    >
+    <html lang="en" suppressHydrationWarning>
       <head>
         {/* Before the stylesheet, so the first paint has the right theme. */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <HeadContent />
       </head>
-      <body className="relative flex min-h-screen flex-col text-sm">
+      <body>
         {children}
         {import.meta.env.DEV ? (
           <TanStackRouterDevtools position="bottom-right" />

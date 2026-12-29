@@ -1,41 +1,33 @@
-import { buttonVariants } from "@/components/ui/button";
 import type { GuideLink as GuideLinkItem } from "@/lib/content";
-import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
 
 function GuideIcon({ guide }: { guide: GuideLinkItem }) {
-  const size = guide.wordmark ? "h-4 w-auto" : "size-4";
-  return (
-    <>
-      <img
-        alt=""
-        className={cn("shrink-0 select-none not-dark:block dark:hidden", size)}
-        src={`https://svgl.app/library/${guide.svgLight ?? guide.slug}.svg`}
-        width={100}
-        height={100}
-        loading="lazy"
-      />
-      <img
-        alt=""
-        className={cn("shrink-0 select-none not-dark:hidden dark:block", size)}
-        src={`https://svgl.app/library/${guide.svgDark ?? guide.slug}.svg`}
-        width={100}
-        height={100}
-        loading="lazy"
-      />
-    </>
-  );
+  return (["light", "dark"] as const).map((theme) => (
+    <img
+      key={theme}
+      alt=""
+      className={guide.wordmark ? "guide-icon wordmark" : "guide-icon"}
+      data-theme={theme}
+      src={`https://svgl.app/library/${(theme === "light" ? guide.svgLight : guide.svgDark) ?? guide.slug}.svg`}
+      width={100}
+      height={100}
+      loading="lazy"
+    />
+  ));
 }
 
-export function GuideLink({ guide }: { guide: GuideLinkItem }) {
+export function GuideLink({
+  guide,
+  className,
+}: {
+  guide: GuideLinkItem;
+  className: string;
+}) {
   return (
     <Link
       to="/help/guides/$slug"
       params={{ slug: guide.slug }}
-      className={cn(
-        buttonVariants({ variant: "outline", size: "sm" }),
-        "gap-2!",
-      )}
+      className={className}
     >
       <GuideIcon guide={guide} />
       {guide.title}
@@ -47,17 +39,10 @@ export const guidesTitle = "Framework guides";
 
 export default function Guides({ guides }: { guides: GuideLinkItem[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+    <ul className="guides">
       {guides.map((guide) => (
         <li key={guide.slug}>
-          <Link
-            to="/help/guides/$slug"
-            params={{ slug: guide.slug }}
-            className="bg-card hover:bg-muted/60 flex items-center gap-3 rounded-xl border px-3.5 py-3 text-sm font-medium shadow-xs transition-colors"
-          >
-            <GuideIcon guide={guide} />
-            {guide.title}
-          </Link>
+          <GuideLink guide={guide} className="card" />
         </li>
       ))}
     </ul>

@@ -1,15 +1,5 @@
 import { GuideLink } from "@/components/help/guides";
-import { inlineLinkClass } from "@/components/inline-link";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input, InputGroup } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Dialog } from "@/components/ui/dialog";
 import { guideLinks, contentLinks } from "@/lib/content";
 import { buildMetaTags, pageUrlFor, splitPageUrl } from "@/lib/meta-tags";
 import { imageEndpointUrl } from "@/lib/url";
@@ -48,11 +38,11 @@ function CopyTextButton({ text, label }: { text: string; label: string }) {
   };
 
   return (
-    <Button variant="outline" size="sm" onClick={copy}>
+    <button type="button" className="button outline sm" onClick={copy}>
       {state === "copied" ? (
-        <Check className="text-brand" />
+        <Check color="var(--brand)" />
       ) : state === "failed" ? (
-        <TriangleExclamationPoint className="text-destructive" />
+        <TriangleExclamationPoint color="var(--destructive)" />
       ) : (
         <Copy />
       )}
@@ -63,7 +53,7 @@ function CopyTextButton({ text, label }: { text: string; label: string }) {
             ? "Couldn't copy. Select the text instead."
             : label}
       </span>
-    </Button>
+    </button>
   );
 }
 
@@ -94,75 +84,71 @@ export function WebsiteCodeDialog({
 
   return (
     <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
+      className="code-dialog"
+      title={`Add Mosaic to ${hostname}`}
+      description={
+        <>
+          Paste these tags in the page&apos;s <code>&lt;head&gt;</code>. Each
+          page gets its own screenshot.
+        </>
+      }
+      onClose={onClose}
     >
-      {/* Short phone screens lock page scrolling, so the dialog scrolls. */}
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl!">
-        <DialogHeader>
-          <DialogTitle>Add Mosaic to {hostname}</DialogTitle>
-          <DialogDescription>
-            Paste these tags in the page&apos;s <code>&lt;head&gt;</code>. Each
-            page gets its own screenshot.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid min-w-0 gap-4">
-          <div className="grid gap-2">
-            <Label htmlFor={pathId}>Page</Label>
-            <InputGroup className="text-sm">
-              <span className="text-muted-foreground border-r px-2.5 select-none">
-                {protocol === "http:" ? "http://" : ""}
-                {hostname}/
-              </span>
-              <Input
-                id={pathId}
-                value={path.replace(/^\/+/, "")}
-                onChange={(event) => {
-                  setPath(event.target.value);
-                }}
-                placeholder="blog/my-post"
-                bare
-                className="h-full px-2.5"
-              />
-            </InputGroup>
-          </div>
-          <div className="bg-muted/50 min-w-0 overflow-hidden rounded-lg border">
-            <div className="flex items-center justify-between border-b px-3 py-1.5">
-              <span className="text-muted-foreground text-xs font-medium">
-                HTML
-              </span>
-              <CopyTextButton text={tags} label="Copy tags" />
-            </div>
-            <pre className="p-3 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">
-              <code>{tags}</code>
-            </pre>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <CopyTextButton text={imageUrl} label="Copy image link" />
-            <Button variant="ghost" size="sm" asChild>
-              <a href={imageUrl} target="_blank" rel="noopener noreferrer">
-                Preview image
-              </a>
-            </Button>
-          </div>
-          <div className="grid gap-2 border-t pt-4">
-            <p className="text-muted-foreground text-xs">
-              Using a framework? Follow its guide, then{" "}
-              <Link {...contentLinks.testPreviews} className={inlineLinkClass}>
-                test your previews
-              </Link>
-              .
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {guideLinks.map((guide) => (
-                <GuideLink key={guide.slug} guide={guide} />
-              ))}
-            </div>
-          </div>
+      <div className="field">
+        <label htmlFor={pathId}>Page</label>
+        <div className="input input-group">
+          <span>
+            {protocol === "http:" ? "http://" : ""}
+            {hostname}/
+          </span>
+          <input
+            id={pathId}
+            value={path.replace(/^\/+/, "")}
+            onChange={(event) => {
+              setPath(event.target.value);
+            }}
+            placeholder="blog/my-post"
+          />
         </div>
-      </DialogContent>
+      </div>
+      <div className="code">
+        <div>
+          <span className="muted small">HTML</span>
+          <CopyTextButton text={tags} label="Copy tags" />
+        </div>
+        <pre>
+          <code>{tags}</code>
+        </pre>
+      </div>
+      <div className="links">
+        <CopyTextButton text={imageUrl} label="Copy image link" />
+        <a
+          href={imageUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="button ghost sm"
+        >
+          Preview image
+        </a>
+      </div>
+      <div className="frameworks">
+        <p className="muted small">
+          Using a framework? Follow its guide, then{" "}
+          <Link {...contentLinks.testPreviews} className="link">
+            test your previews
+          </Link>
+          .
+        </p>
+        <div className="guide-links">
+          {guideLinks.map((guide) => (
+            <GuideLink
+              key={guide.slug}
+              guide={guide}
+              className="button outline sm"
+            />
+          ))}
+        </div>
+      </div>
     </Dialog>
   );
 }

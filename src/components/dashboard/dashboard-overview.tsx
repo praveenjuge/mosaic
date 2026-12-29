@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/skeleton";
 import { formatNumber } from "@/lib/format";
 import {
   ANALYTICS_DAYS,
@@ -19,14 +19,10 @@ function StatCard({
   detail?: ReactNode;
 }) {
   return (
-    <div className="bg-card flex flex-col gap-1 rounded-xl border px-5 py-4 shadow-xs">
-      <p className="text-muted-foreground text-sm">{label}</p>
-      <div className="text-2xl font-semibold tracking-tight tabular-nums">
-        {value}
-      </div>
-      {detail ? (
-        <p className="text-muted-foreground text-xs">{detail}</p>
-      ) : null}
+    <div className="card stat">
+      <p className="muted">{label}</p>
+      <div className="title number">{value}</div>
+      {detail ? <p className="muted small">{detail}</p> : null}
     </div>
   );
 }
@@ -42,7 +38,7 @@ function TrafficStats({ analytics }: { analytics: DashboardAnalytics | null }) {
           <StatCard
             key={label}
             label={label}
-            value={<Skeleton className="h-8 w-20" />}
+            value={<Skeleton height="2rem" width="5rem" />}
             detail={`Last ${ANALYTICS_DAYS} days`}
           />
         ))}
@@ -86,7 +82,7 @@ export function DashboardOverview({
   analytics: DashboardAnalytics | null;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="stats">
       <StatCard label="Websites" value={formatNumber(websites.length)} />
       <StatCard
         label="OG images"

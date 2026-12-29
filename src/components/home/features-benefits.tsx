@@ -56,22 +56,20 @@ const FEATURES: Feature[] = [
 
 export default function FeaturesBenefits() {
   return (
-    <section id={landingSections.features} className="flex flex-col gap-12">
+    <section id={landingSections.features} className="features">
       <SectionHeading
         eyebrow="Features"
         title="Everything a link preview needs"
         description="Your website already looks great. Mosaic turns it into the image people see when your links are shared."
       />
-      <ul className="bg-border grid gap-px overflow-hidden rounded-2xl border sm:grid-cols-2 lg:grid-cols-3">
+      <ul>
         {FEATURES.map(({ icon: Icon, title, description }) => (
-          <li key={title} className="bg-background flex flex-col gap-3 p-6">
-            <span className="bg-muted text-foreground grid size-9 place-items-center rounded-lg border">
-              <Icon className="size-4" aria-hidden="true" />
+          <li key={title}>
+            <span>
+              <Icon size={16} aria-hidden="true" />
             </span>
-            <h3 className="font-medium">{title}</h3>
-            <p className="text-muted-foreground text-sm leading-relaxed">
-              {description}
-            </p>
+            <h3>{title}</h3>
+            <p className="relaxed">{description}</p>
           </li>
         ))}
       </ul>

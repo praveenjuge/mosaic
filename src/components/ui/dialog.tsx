@@ -1,116 +1,57 @@
-import { Button } from "@/components/ui/button";
-import { Slot } from "@/components/ui/slot";
-import { cn } from "@/lib/utils";
-import * as React from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { XIcon } from "vadivam-react";
 
-/**
- * shadcn's Dialog API on the native `<dialog>` element, which brings the
- * focus trap, Escape, inert background, and top layer that Radix otherwise
- * ships as JavaScript. Content is mounted only while open, as with Radix.
- */
-
-type DialogContextValue = {
-  open: boolean;
-  setOpen: (open: boolean) => void;
-  titleId: string;
-  descriptionId: string;
-};
-
-const DialogContext = React.createContext<DialogContextValue | null>(null);
-
-function useDialog() {
-  const context = React.useContext(DialogContext);
-  if (!context) throw new Error("Dialog parts must be inside <Dialog>.");
-  return context;
+/** Whether a click on the dialog landed outside its box, on the backdrop. */
+function isBackdropClick(event: MouseEvent<HTMLDialogElement>) {
+  if (event.target !== event.currentTarget) return false;
+  const rect = event.currentTarget.getBoundingClientRect();
+  return (
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom
+  );
 }
 
-function Dialog({
-  open: openProp,
-  defaultOpen = false,
-  onOpenChange,
+/**
+ * A modal native `<dialog>`, which brings the focus trap, Escape, inert
+ * background, and top layer. Render it only while it's open. Escape, the
+ * close button, and a click on the backdrop ask the owner to close it;
+ * closing returns focus to the element that opened it. It renders into
+ * `<body>`, so it doesn't inherit styles from where it's used (a table
+ * cell's `nowrap`).
+ *
+ * `alert` is for confirmations, which need an answer: a click on the
+ * backdrop doesn't close them, and they have no close button, so give them a
+ * `<footer>` with Cancel.
+ */
+export function Dialog({
+  title,
+  description,
+  alert = false,
+  className,
+  onClose,
   children,
 }: {
-  open?: boolean;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  children: React.ReactNode;
+  title: ReactNode;
+  description: ReactNode;
+  alert?: boolean;
+  className?: string;
+  onClose: () => void;
+  children: ReactNode;
 }) {
-  const [uncontrolledOpen, setUncontrolledOpen] = React.useState(defaultOpen);
-  const open = openProp ?? uncontrolledOpen;
-  const titleId = React.useId();
-  const descriptionId = React.useId();
-  const setOpen = (next: boolean) => {
-    if (openProp === undefined) setUncontrolledOpen(next);
-    onOpenChange?.(next);
-  };
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
 
-  return (
-    <DialogContext value={{ open, setOpen, titleId, descriptionId }}>
-      {children}
-    </DialogContext>
-  );
-}
-
-function DialogTrigger({
-  asChild = false,
-  onClick,
-  ...props
-}: React.ComponentProps<"button"> & { asChild?: boolean }) {
-  const { open, setOpen } = useDialog();
-  const Comp = asChild ? Slot : "button";
-  return (
-    <Comp
-      data-slot="dialog-trigger"
-      type={asChild ? undefined : "button"}
-      aria-haspopup="dialog"
-      aria-expanded={open}
-      onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
-        onClick?.(event);
-        if (!event.defaultPrevented) setOpen(true);
-      }}
-      {...props}
-    />
-  );
-}
-
-function DialogClose({
-  asChild = false,
-  onClick,
-  ...props
-}: React.ComponentProps<"button"> & { asChild?: boolean }) {
-  const { setOpen } = useDialog();
-  const Comp = asChild ? Slot : "button";
-  return (
-    <Comp
-      data-slot="dialog-close"
-      type={asChild ? undefined : "button"}
-      onClick={(event: React.MouseEvent<HTMLButtonElement>) => {
-        onClick?.(event);
-        if (!event.defaultPrevented) setOpen(false);
-      }}
-      {...props}
-    />
-  );
-}
-
-/**
- * The open `<dialog>`, shown modally. Escape and, when `dismissible`, a click
- * on the backdrop ask the owner to close it; closing returns focus to the
- * element that opened it. It renders into `<body>`, like Radix's portal, so
- * it doesn't inherit styles from where it's used (a table cell's `nowrap`).
- */
-function ModalDialog({
-  dismissible,
-  className,
-  children,
-  ...props
-}: React.ComponentProps<"dialog"> & { dismissible: boolean }) {
-  const { setOpen, titleId, descriptionId } = useDialog();
-  const ref = React.useRef<HTMLDialogElement>(null);
-
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (!dialog.open) dialog.showModal();
@@ -123,121 +64,42 @@ function ModalDialog({
   return createPortal(
     <dialog
       ref={ref}
+      role={alert ? "alertdialog" : undefined}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
+      className={className}
       onCancel={(event) => {
         event.preventDefault();
-        setOpen(false);
+        onClose();
       }}
       // Browsers may close it themselves after repeated Escape presses. The
       // event arrives later, so it is stale if the dialog has reopened since
       // (as when development's StrictMode remounts it).
       onClose={(event) => {
-        if (!event.currentTarget.open) setOpen(false);
+        if (!event.currentTarget.open) onClose();
       }}
       onClick={(event) => {
-        if (!dismissible || event.target !== event.currentTarget) return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        const inside =
-          event.clientX >= rect.left &&
-          event.clientX <= rect.right &&
-          event.clientY >= rect.top &&
-          event.clientY <= rect.bottom;
-        if (!inside) setOpen(false);
+        if (!alert && isBackdropClick(event)) onClose();
       }}
-      className={cn(
-        "bg-popover text-popover-foreground ring-foreground/10 m-auto grid-cols-[minmax(0,1fr)] gap-4 rounded-xl p-4 ring-1 transition-[opacity,scale] duration-100 outline-none backdrop:bg-black/10 backdrop:transition-opacity backdrop:duration-100 open:grid supports-backdrop-filter:backdrop:backdrop-blur-xs starting:backdrop:opacity-0 starting:open:scale-95 starting:open:opacity-0",
-        className,
-      )}
-      {...props}
     >
+      <header>
+        <h2 id={titleId}>{title}</h2>
+        <p id={descriptionId} className="muted">
+          {description}
+        </p>
+      </header>
       {children}
+      {alert ? null : (
+        <button
+          type="button"
+          className="button ghost icon-only"
+          onClick={onClose}
+        >
+          <XIcon />
+          <span className="sr-only">Close</span>
+        </button>
+      )}
     </dialog>,
     document.body,
   );
 }
-
-function DialogContent({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<"dialog">) {
-  const { open } = useDialog();
-  if (!open) return null;
-
-  return (
-    <ModalDialog
-      dismissible
-      data-slot="dialog-content"
-      className={cn(
-        "w-full max-w-[calc(100%-2rem)] text-sm sm:max-w-sm",
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      <DialogClose asChild>
-        <Button
-          variant="ghost"
-          className="absolute top-2 right-2"
-          size="icon-sm"
-        >
-          <XIcon />
-          <span className="sr-only">Close</span>
-        </Button>
-      </DialogClose>
-    </ModalDialog>
-  );
-}
-
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="dialog-header"
-      className={cn("flex flex-col gap-2", className)}
-      {...props}
-    />
-  );
-}
-
-function DialogTitle({ className, ...props }: React.ComponentProps<"h2">) {
-  const { titleId } = useDialog();
-  return (
-    <h2
-      id={titleId}
-      data-slot="dialog-title"
-      className={cn(
-        "font-heading text-base leading-none font-medium wrap-anywhere",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-function DialogDescription({ className, ...props }: React.ComponentProps<"p">) {
-  const { descriptionId } = useDialog();
-  return (
-    <p
-      id={descriptionId}
-      data-slot="dialog-description"
-      className={cn(
-        "text-muted-foreground *:[a]:hover:text-foreground text-sm *:[a]:underline *:[a]:underline-offset-3",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  ModalDialog,
-  useDialog,
-};

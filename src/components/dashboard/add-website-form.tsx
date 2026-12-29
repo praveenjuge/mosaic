@@ -1,7 +1,4 @@
 import { LoadingSpinner } from "@/components/spinner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useTransition, type FormEvent } from "react";
 import { useWebsiteActions } from "./use-website-actions";
 
@@ -24,10 +21,11 @@ export function AddWebsiteForm({
   };
 
   return (
-    <form className="grid gap-4" onSubmit={handleSubmit}>
-      <div className="grid gap-2">
-        <Label htmlFor="website">Website</Label>
-        <Input
+    <form className="form" onSubmit={handleSubmit}>
+      <div className="field">
+        <label htmlFor="website">Website</label>
+        <input
+          className="input"
           id="website"
           name="website"
           type="text"
@@ -36,9 +34,9 @@ export function AddWebsiteForm({
           disabled={isSubmitting}
         />
       </div>
-      <Button type="submit" className="w-full" disabled={isSubmitting}>
+      <button type="submit" className="button" disabled={isSubmitting}>
         {isSubmitting ? <LoadingSpinner /> : submitLabel}
-      </Button>
+      </button>
     </form>
   );
 }

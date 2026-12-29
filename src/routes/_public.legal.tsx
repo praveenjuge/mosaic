@@ -28,35 +28,25 @@ function formatUpdated(value: string) {
 
 function LegalPage() {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-10">
+    <div className="legal page">
       <PageHeader title={legalTitle} description={legalDescription}>
-        <nav aria-label="Documents" className="mt-2 flex flex-wrap gap-2">
+        <nav aria-label="Documents">
           {legalDocuments.map((document) => (
-            <a
-              key={document.slug}
-              href={`#${document.slug}`}
-              className="text-muted-foreground hover:text-foreground hover:bg-muted rounded-full border px-3 py-1 text-sm transition-colors"
-            >
+            <a key={document.slug} href={`#${document.slug}`}>
               {document.title}
             </a>
           ))}
         </nav>
       </PageHeader>
       {legalDocuments.map((document) => (
-        <section
-          key={document.slug}
-          id={document.slug}
-          className="flex flex-col gap-6 border-t pt-10"
-        >
-          <div className="flex flex-col gap-1">
-            <h2 className="text-2xl font-semibold tracking-tight">
-              {document.title}
-            </h2>
-            <p className="text-muted-foreground text-sm">
+        <section key={document.slug} id={document.slug}>
+          <div>
+            <h2 className="title">{document.title}</h2>
+            <p className="muted">
               Last updated {formatUpdated(document.updatedAt)}
             </p>
           </div>
-          <Prose html={document.contentHtml} className="prose-sm" />
+          <Prose html={document.contentHtml} compact />
         </section>
       ))}
     </div>

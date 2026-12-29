@@ -1,6 +1,5 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import babel from "@rolldown/plugin-babel";
-import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
@@ -109,7 +108,6 @@ export default defineConfig(({ command, mode }) => {
       babel({
         presets: [reactCompilerPreset()],
       }),
-      tailwindcss(),
     ],
     resolve: {
       tsconfigPaths: true,

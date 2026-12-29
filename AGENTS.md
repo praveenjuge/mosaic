@@ -4,7 +4,7 @@ Mosaic is a SaaS platform that automatically generates Open Graph (OG) images fo
 
 - **Framework**: TanStack Start with TanStack Router, Vite, and React 19 TypeScript
 - **Runtime**: Bun (package manager and runtime)
-- **Styling**: Tailwind CSS with shadcn/ui components
+- **Styling**: Plain CSS in `src/styles/`, no framework
 - **Database**: Cloudflare D1 (SQLite), accessed via `env.DB` binding
 - **Storage**: Cloudflare R2 for OG images, accessed via `env.OG_BUCKET` binding
 - **Screenshots**: Cloudflare Browser Run via the `env.BROWSER` binding (`quickAction`), Kitesurf engine
@@ -72,12 +72,12 @@ Project skills and agents in `.claude/`:
 ```
 src/
 ├── routes/          # TanStack Start file-based routes
-├── components/      # UI by area: home/, dashboard/, help/, header/, auth/, and shadcn ui/
+├── components/      # UI by area: home/, dashboard/, help/, header/, auth/, and ui/ (dialog, menu, toaster)
 ├── server/          # Worker-only code: server functions, /use and /i, screenshots, D1, R2, analytics
 ├── content/         # Markdown content, rendered at build time by src/lib/content-plugin.ts
 ├── lib/             # Code shared by the browser and the Worker: URLs, SEO, env, constants, types
 ├── testing/         # Bun test preload and D1 shim
-└── styles/          # Global app styles
+└── styles/          # The one global stylesheet, by area: base, components, site, dashboard, prose
 migrations/          # Ordered Wrangler D1 migrations
 public/              # Static assets
 scripts/             # Claude Code hooks, page screenshots, and local D1 seed data
@@ -93,7 +93,7 @@ e2e/                 # Playwright end-to-end tests
 - Use strict TypeScript with proper type definitions
 - Export types from `lib/types.ts` for reusability
 - Use functional components with hooks
-- Implement proper loading states with `<Skeleton>` components
+- Implement proper loading states with `<Skeleton>` (`src/components/skeleton.tsx`)
 - Follow the pattern: SignedIn/SignedOut components for authentication states
 - TanStack Start route files should stay focused on `validateSearch`, `beforeLoad`, `loader`, and `head`
 - Keep route components in the route file; TanStack Start code-splits them automatically
@@ -104,8 +104,8 @@ e2e/                 # Playwright end-to-end tests
 - Use `env.DB` from `cloudflare:workers` for D1 access in server functions
 - Type D1 helper parameters as `D1Queryable` so they accept a Sessions API session. Use `withSession("first-unconstrained")` on read-heavy public paths so reads can hit read replicas
 - Use `import { env } from "cloudflare:workers"` for R2 and other bindings
-- Use shadcn/ui components consistently. Their overlays are native: `dialog.tsx` and `alert-dialog.tsx` wrap `<dialog>`, `dropdown-menu.tsx` the popover API, and `slot.tsx` replaces Radix's `Slot`. Don't add `radix-ui` back for a primitive the browser has
-- `cn()` (`src/lib/utils.ts`) only joins classes; tailwind-merge runs in development to warn about conflicts. To override a component's own class from outside, use Tailwind's `!` modifier (`className="h-9!"`) or a variant, not a second class of the same kind
+- Styles are plain CSS with semantic class names (`button outline sm`, `card panel`), nested per component, in `src/styles/`. Colors, radii, and shadows are tokens in `base.css`; a color that differs by theme uses `light-dark()` instead of a `.dark` rule. Put hover styles in the file's `@media (hover: hover)` block, and prefer an existing class to a new one. `src/styles/styles.test.ts` fails on a class that no stylesheet defines, a class nothing uses, and on Tailwind, shadcn, clsx, or Radix coming back; write class names as plain strings so it can read them
+- Overlays are native: `ui/dialog.tsx` wraps `<dialog>` (`alert` for confirmations) and `ui/menu.tsx` the popover API. Don't add a UI library for something the browser has
 - Show loading states during async operations
 - Implement proper error boundaries and fallbacks
 - Implement proper SEO metadata for all pages
@@ -114,7 +114,7 @@ e2e/                 # Playwright end-to-end tests
 - Show user-friendly error messages
 - Log errors appropriately without exposing sensitive data
 - Lint with Oxlint (`.oxlintrc.json`)
-- Format code with oxfmt (`.oxfmtrc.json`: import sorting, Tailwind class sorting)
+- Format code with oxfmt (`.oxfmtrc.json`: import sorting)
 - Uses Bun as the runtime and package manager
 - All database operations go through D1 via `createServerFn` or direct queries in route handlers
 - OG image generation is handled internally via the Cloudflare Browser Run `BROWSER` Workers binding using `env.BROWSER.quickAction("screenshot", ...)` — no account ID or API token required. Every screenshot uses the Kitesurf engine (`browser: "kitesurf"` in `src/server/screenshot.ts`), which is cheaper and free during its beta but not pixel-perfect and has no WebGL or video. There is no fallback to Chromium; remove the option to go back to full Chrome. Kitesurf needs remote Browser Run: local dev always renders with Chrome, so check Kitesurf output on a Worker Preview.
