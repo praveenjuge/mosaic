@@ -20,9 +20,8 @@ const steps = [
   },
 ];
 
-const useUrl = imageEndpointUrl("https://example.com");
-
 function MetaTagSnippet() {
+  const useUrl = imageEndpointUrl("https://example.com");
   return (
     <figure className="bg-primary text-primary-foreground overflow-hidden rounded-2xl border shadow-sm dark:bg-black/40 dark:text-white">
       <figcaption className="flex items-center gap-1.5 border-b border-white/10 px-4 py-3">

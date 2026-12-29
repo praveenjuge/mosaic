@@ -149,7 +149,7 @@ export function cleanDisplayUrl(value: string) {
   return stripTrailingSlashes(value).replace(/^https?:\/\//, "");
 }
 
-/** An absolute URL on Mosaic's own site, relative to `VITE_SITE_URL`. */
+/** An absolute URL on Mosaic's own site, relative to `publicEnv.siteUrl`. */
 export function siteUrl(path = "") {
   return new URL(path.replace(/^\//, ""), publicEnv.siteUrl).toString();
 }

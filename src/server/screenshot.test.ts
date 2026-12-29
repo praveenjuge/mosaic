@@ -102,6 +102,16 @@ describe("renderer marker", () => {
     expect(isMosaicRendererRequest(request)).toBe(true);
   });
 
+  test("recognizes Mosaic's own page fetches", () => {
+    const request = new Request("https://mosaic.example/use", {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (compatible; MosaicBot/1.0; +https://mosaic.example/)",
+      },
+    });
+    expect(isMosaicRendererRequest(request)).toBe(true);
+  });
+
   test("keeps ordinary and metadata-free public requests usable", () => {
     const request = new Request("https://mosaic.example/use");
     expect(isMosaicRendererRequest(request)).toBe(false);

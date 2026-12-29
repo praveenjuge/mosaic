@@ -12,7 +12,7 @@ export const website_description =
 /**
  * Whether anyone can create an account by signing in with a new email. While
  * closed, unknown emails get no code, and accounts are added with
- * `bun run user:add`. Before opening it, protect the sign-in form from bots
+ * `bun run user:add`; `OWNER_EMAIL` always gets one. Before opening it, protect the sign-in form from bots
  * (Turnstile) and review `SIGN_IN_CODE_LIMITS`.
  */
 export const signUpsOpen: boolean = false;

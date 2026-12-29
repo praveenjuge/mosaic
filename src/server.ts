@@ -6,10 +6,15 @@
  * they never set cookies. Everything else goes to Start.
  */
 
+import { setServingOrigin } from "@/lib/env";
 import { withSecurityHeaders } from "@/lib/security-headers";
 import { serveImage } from "@/server/image-serving";
 import { handleUseRequest } from "@/server/use-endpoint";
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
+import { AsyncLocalStorage } from "node:async_hooks";
+
+const servingOrigins = new AsyncLocalStorage<string>();
+setServingOrigin(() => servingOrigins.getStore());
 
 const PUBLIC_ENDPOINT = /^\/(use$|i\/)/;
 
@@ -59,11 +64,13 @@ async function handlePublicEndpoint(
 }
 
 export default createServerEntry({
-  async fetch(request, opts) {
-    const { pathname } = new URL(request.url);
-    if (PUBLIC_ENDPOINT.test(pathname)) {
-      return withPublicHeaders(await handlePublicEndpoint(request, pathname));
-    }
-    return handler.fetch(request, opts);
+  fetch(request, opts) {
+    const { origin, pathname } = new URL(request.url);
+    return servingOrigins.run(origin, async () => {
+      if (PUBLIC_ENDPOINT.test(pathname)) {
+        return withPublicHeaders(await handlePublicEndpoint(request, pathname));
+      }
+      return handler.fetch(request, opts);
+    });
   },
 });

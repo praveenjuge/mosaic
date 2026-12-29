@@ -19,8 +19,6 @@ import appCss from "./styles/app.css?url";
 /** Set per build by `vite.config.ts`; keys the page cache to one deploy. */
 declare const __MOSAIC_BUILD_ID__: string;
 
-const siteOrigin = new URL(publicEnv.siteUrl).origin;
-
 const csrfMiddleware = createCsrfMiddleware({
   filter: (context) => context.handlerType === "serverFn",
 });
@@ -53,6 +51,7 @@ const contentNegotiationMiddleware = createMiddleware({
   // Imported here so the Markdown mirror stays out of the client bundle.
   const { default: markdownPages } =
     await import("virtual:mosaic-content/markdownPages");
+  const siteOrigin = new URL(publicEnv.siteUrl).origin;
   return negotiateResponse(request, markdownPages, siteOrigin) ?? next();
 });
 

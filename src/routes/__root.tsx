@@ -46,7 +46,7 @@ export const Route = createRootRoute({
       { rel: "icon", type: "image/svg+xml", href: "/icon.svg" },
       { rel: "apple-touch-icon", href: "/apple-icon.png" },
     ],
-    scripts: [organizationJsonLdScript],
+    scripts: [organizationJsonLdScript()],
   }),
   // `/use` and `/i/*` answer in src/server.ts, and server-handler routes
   // (robots.txt) before the router runs, so this never runs for them.

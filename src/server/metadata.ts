@@ -5,6 +5,7 @@
 
 import { publicEnv } from "@/lib/env";
 import { validateOutboundUrl } from "@/lib/url";
+import { MOSAIC_FETCHER_MARKER } from "@/server/screenshot";
 
 const normalizeText = (value: string) => value.replace(/\s+/g, " ").trim();
 
@@ -115,7 +116,7 @@ export async function fetchPublicPage(
           ? AbortSignal.any([AbortSignal.timeout(5_000), deadline])
           : AbortSignal.timeout(5_000),
         headers: {
-          "User-Agent": `Mozilla/5.0 (compatible; MosaicBot/1.0; +${publicEnv.siteUrl})`,
+          "User-Agent": `Mozilla/5.0 (compatible; ${MOSAIC_FETCHER_MARKER}; +${publicEnv.siteUrl})`,
           Accept: "text/html,application/xhtml+xml",
         },
       });

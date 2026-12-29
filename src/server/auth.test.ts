@@ -354,6 +354,36 @@ describe("account menu", () => {
   });
 });
 
+describe("the owner of a copy", () => {
+  const owner = "owner@example.com";
+  const requestCode = async (address: string) => {
+    await post("/email-otp/send-verification-otp", {
+      email: address,
+      type: "sign-in",
+    });
+    await settleBackgroundWork();
+  };
+  const accounts = () =>
+    sqlite.query(`SELECT email FROM "user" ORDER BY email`).values().flat();
+
+  test("gets an account and a code while sign-ups are closed", async () => {
+    testEnv.OWNER_EMAIL = " Owner@Example.com ";
+    await requestCode(owner);
+    await requestCode(owner);
+    expect(accounts()).toEqual([email, owner]);
+    expect(sent.map(({ to }) => to)).toEqual([owner, owner]);
+  });
+
+  test("is nobody else, and nobody when unset", async () => {
+    testEnv.OWNER_EMAIL = owner;
+    await requestCode("stranger@example.com");
+    delete testEnv.OWNER_EMAIL;
+    await requestCode(owner);
+    expect(accounts()).toEqual([email]);
+    expect(sent).toHaveLength(0);
+  });
+});
+
 test("signed-out visitors need neither Better Auth nor D1", async () => {
   testEnv.DB = {
     batch: () => {},

@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { after, before, beforeEach, describe, test } from "node:test";
+import { loadEnv } from "vite";
 import { createTestHarness } from "wrangler";
 import {
   recoverSignInCode,
@@ -124,6 +125,21 @@ describe("public pages", () => {
     const response = await server.fetch("/robots.txt");
     assert.equal(response.status, 200);
     assert.match(await response.text(), /Sitemap:/);
+  });
+
+  test("name the address they are served from", async () => {
+    // CI builds without VITE_SITE_URL, like a new Deploy to Cloudflare copy.
+    const configured = loadEnv("production", ".", "VITE_").VITE_SITE_URL;
+    // The second hostname catches a URL kept from the first request.
+    for (const host of ["http://one.example.net", "http://two.example.net"]) {
+      const { origin } = new URL(configured || host);
+      const home = await (await server.fetch(`${host}/`)).text();
+      assert.ok(home.includes(`<link rel="canonical" href="${origin}/"/>`));
+      const used = home.match(/https?:\/\/[^/"&\s]+(?=\/use\?url=)/g) ?? [];
+      assert.deepEqual([...new Set(used)], [origin]);
+      const sitemap = await (await server.fetch(`${host}/sitemap.xml`)).text();
+      assert.ok(sitemap.includes(`<loc>${origin}/help</loc>`));
+    }
   });
 
   test("lists content pages in the sitemap", async () => {

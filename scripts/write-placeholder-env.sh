@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Writes a placeholder site URL and auth secret to .env.local (or the file given as
-# the first argument) when it is missing, so build, dev, and tests run without
-# real credentials. Values set in the environment take precedence over
+# Writes a placeholder auth secret to .env.local (or the file given as the first
+# argument) when it is missing, so build, dev, and tests run without real
+# credentials. VITE_SITE_URL stays unset on purpose: CI then builds the way a
+# fresh Deploy to Cloudflare copy does. Values set in the environment take precedence over
 # .env.local, so real keys still win.
 set -euo pipefail
 
@@ -14,6 +15,5 @@ if [ -f "$target" ]; then
 fi
 
 cat > "$target" <<ENV
-VITE_SITE_URL=http://localhost:3000
 BETTER_AUTH_SECRET=placeholder-secret-for-local-dev-and-tests-only
 ENV

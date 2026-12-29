@@ -8,9 +8,8 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import { mosaicContent } from "./src/lib/content-plugin";
 
 function validateSiteUrl(siteUrl: string | undefined) {
-  if (!siteUrl) {
-    throw new Error("VITE_SITE_URL is required.");
-  }
+  // Optional: without it, the site uses the origin it is served from.
+  if (!siteUrl) return;
 
   const parsed = new URL(siteUrl);
   if (!["http:", "https:"].includes(parsed.protocol)) {

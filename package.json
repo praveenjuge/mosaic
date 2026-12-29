@@ -21,7 +21,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "db:migrate:preview": "wrangler d1 migrations apply DB --remote --config wrangler.preview-db.jsonc",
     "user:add": "bun scripts/add-user.ts",
-    "deploy": "bun run db:migrate:remote && wrangler deploy",
+    "deploy": "bun run db:migrate:remote && bun scripts/deploy.ts",
     "deploy:preview": "bun run db:migrate:preview && wrangler preview",
     "dev": "vite dev",
     "lint": "oxlint --fix --fix-suggestions",
@@ -59,17 +59,20 @@
       "OG_ANALYTICS_DATASET": {
         "description": "Name of the OG_ANALYTICS dataset, for ANALYTICS_SQL queries."
       },
-      "VITE_SITE_URL": {
-        "description": "Required build-time public HTTPS origin for this Mosaic deployment."
-      },
       "EMAIL": {
         "description": "Email Sending binding that sends sign-in codes."
       },
       "AUTH_EMAIL_FROM": {
-        "description": "Sender of sign-in codes, on a domain onboarded in Email Sending."
+        "description": "**Change this** to an address on your own domain, onboarded in [Email Sending](https://developers.cloudflare.com/email-service/configuration/domains/). Sign-in codes come from it."
       },
-      "BETTER_AUTH_SECRET": {
-        "description": "Required runtime secret that signs sessions: 32 or more random characters."
+      "OWNER_EMAIL": {
+        "description": "Your email address. It can sign in right away; sign-ups are closed to everyone else."
+      },
+      "DEMO_RATE_LIMITER": {
+        "description": "Rate limiter for the home page demo."
+      },
+      "SITE_RATE_LIMITER": {
+        "description": "Rate limiter for /use requests per website."
       }
     }
   },

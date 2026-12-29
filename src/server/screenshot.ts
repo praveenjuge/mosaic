@@ -15,9 +15,19 @@ const MOSAIC_RENDERER_USER_AGENT =
   "AppleWebKit/537.36 (KHTML, like Gecko) " +
   `Chrome/152.0.0.0 Safari/537.36 ${MOSAIC_RENDERER_MARKER}`;
 
+/** What Mosaic calls itself when it fetches a page's HTML. */
+export const MOSAIC_FETCHER_MARKER = "MosaicBot/1.0";
+
+/**
+ * Whether Mosaic itself sent this request, as a screenshot or a page fetch.
+ * The page fetch matters for a site on several hostnames: `/use` only
+ * recognizes its own URL on the one that was asked.
+ */
 export function isMosaicRendererRequest(request: Request): boolean {
+  const userAgent = request.headers.get("User-Agent") ?? "";
   return (
-    request.headers.get("User-Agent")?.includes(MOSAIC_RENDERER_MARKER) ?? false
+    userAgent.includes(MOSAIC_RENDERER_MARKER) ||
+    userAgent.includes(MOSAIC_FETCHER_MARKER)
   );
 }
 

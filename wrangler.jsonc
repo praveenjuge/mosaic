@@ -54,13 +54,10 @@
     "remote": true,
   },
   // Sign-in codes (src/server/sign-in-email.ts). The sender's domain must be
-  // onboarded in Email Sending. Local dev writes emails to files instead.
-  "send_email": [
-    {
-      "name": "EMAIL",
-      "allowed_sender_addresses": ["login@mosaic.praveenjuge.com"],
-    },
-  ],
+  // onboarded in Email Sending. No `allowed_sender_addresses`: a copy of Mosaic
+  // sends from its own AUTH_EMAIL_FROM, which a fixed list would reject. Local
+  // dev writes emails to files instead.
+  "send_email": [{ "name": "EMAIL" }],
   "vars": {
     "OG_ANALYTICS_DATASET": "mosaic_og_generations",
     "AUTH_EMAIL_FROM": "login@mosaic.praveenjuge.com",
@@ -112,12 +109,7 @@
     "analytics": {
       "binding": "ANALYTICS_SQL",
     },
-    "send_email": [
-      {
-        "name": "EMAIL",
-        "allowed_sender_addresses": ["login@mosaic.praveenjuge.com"],
-      },
-    ],
+    "send_email": [{ "name": "EMAIL" }],
     "vars": {
       "OG_ANALYTICS_DATASET": "mosaic_og_generations_preview",
       "AUTH_EMAIL_FROM": "login@mosaic.praveenjuge.com",

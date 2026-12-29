@@ -29,6 +29,22 @@ const codeRequest = z.object({
   type: z.literal("sign-in"),
 });
 
+/**
+ * Gives `OWNER_EMAIL` an account when it first asks for a code, so whoever
+ * deploys their own copy can sign in while sign-ups are closed. Only the
+ * emailed code signs in, so asking for one proves nothing.
+ */
+async function ensureOwner(db: D1Database, email: string): Promise<void> {
+  if (email !== env.OWNER_EMAIL?.trim().toLowerCase()) return;
+  const now = new Date().toISOString();
+  await db
+    .prepare(
+      `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt") VALUES (?, '', ?, 1, ?, ?) ON CONFLICT DO NOTHING`,
+    )
+    .bind(crypto.randomUUID(), email, now, now)
+    .run();
+}
+
 function createAuth(baseURL: string, db: D1Database) {
   /** Set below; the hook that calls it only runs on requests. */
   let sendCode: (email: string) => Promise<unknown>;
@@ -95,7 +111,10 @@ function createAuth(baseURL: string, db: D1Database) {
           });
         }
         waitUntil(
-          sendCode(email).catch((error: unknown) => {
+          (async () => {
+            await ensureOwner(db, email);
+            await sendCode(email);
+          })().catch((error: unknown) => {
             console.error("Failed to send a sign-in code:", error);
           }),
         );

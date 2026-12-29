@@ -105,16 +105,18 @@ function jsonLdScript(data: Record<string, unknown>) {
   };
 }
 
-export const organizationJsonLdScript = jsonLdScript({
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  applicationCategory: "BusinessApplication",
-  author: {
-    "@type": "Person",
-    name: author_name,
-  },
-  description: website_description,
-  name: website_name,
-  operatingSystem: "Web",
-  url: siteUrl(),
-});
+export function organizationJsonLdScript() {
+  return jsonLdScript({
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    applicationCategory: "BusinessApplication",
+    author: {
+      "@type": "Person",
+      name: author_name,
+    },
+    description: website_description,
+    name: website_name,
+    operatingSystem: "Web",
+    url: siteUrl(),
+  });
+}

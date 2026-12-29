@@ -4,31 +4,32 @@ Mosaic automatically generates Open Graph images for websites by taking screensh
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/praveenjuge/mosaic)
 
-## Prerequisites
+## Deploy your own
 
-- A Cloudflare account on the Workers Paid plan, with Workers, D1, R2, and Browser Rendering access
-- A domain onboarded in Cloudflare Email Sending, which sends the sign-in codes
+You need a Cloudflare account and a domain on it that is [onboarded in Email Sending](https://developers.cloudflare.com/email-service/configuration/domains/), because Mosaic emails its sign-in codes. On the Workers Free plan, also add your own email as a [verified destination address](https://developers.cloudflare.com/email-service/configuration/destination-addresses/): only verified addresses can receive codes there. Workers Paid sends to anyone.
 
-## Deploy
+1. Click **Deploy to Cloudflare** and connect your GitHub or GitLab account.
+2. Set `OWNER_EMAIL` to your email address, and change `AUTH_EMAIL_FROM` to an address on your Email Sending domain, such as `login@example.com`. Leave the other values as they are.
+3. Deploy. This creates the database and bucket, applies the migrations, and generates the session secret.
+4. Open the Worker's URL and sign in with your `OWNER_EMAIL`.
 
-1. Click **Deploy to Cloudflare** and connect your GitHub account.
-2. Enter the build-time variable `VITE_SITE_URL`, the variable `AUTH_EMAIL_FROM` (the sender of sign-in codes, on your Email Sending domain), and the runtime secret `BETTER_AUTH_SECRET` (`openssl rand -base64 32`), when prompted.
-3. Deploy the Worker; the deploy command applies the D1 migration before publishing the application.
-4. Sign-ups start closed. Add your own account with `bun run user:add you@example.com --remote`, or open them by setting `signUpsOpen` in `src/lib/constants.ts`.
+Sign-ups stay closed to everyone else. Add people with `bun run user:add someone@example.com --remote` from a clone of your copy, or open sign-ups with `signUpsOpen` in `src/lib/constants.ts`. Change `support_email` and `author_name` in that file too: "Request access" writes to that address.
 
-Cloudflare provisions fork-specific resources from `wrangler.jsonc`. `VITE_SITE_URL` must be available to Workers Builds because Vite embeds it at build time. To use a custom domain, add it in the Worker's **Settings → Domains & Routes**, and set `VITE_SITE_URL` to that HTTPS origin in Workers Builds.
+To use a custom domain, add it in the Worker's **Settings → Domains & Routes**. Mosaic uses whichever address it is opened on. If yours answers on several, set `VITE_SITE_URL` to the main one (`https://mosaic.example.com`) in **Settings → Build → Build variables and secrets**, so canonical links and the sitemap always name it.
+
+If no code arrives, look in the Worker's logs for "Failed to send a sign-in code". It usually means `AUTH_EMAIL_FROM` isn't on an onboarded domain.
 
 ## Local development
 
 ```sh
 bun install --frozen-lockfile
-cp .env.example .env.local
+bash scripts/write-placeholder-env.sh
 bun run db:migrate:local
 bun run db:seed:local
 bun run dev
 ```
 
-Fill in the variables in `.env.local` (use `http://localhost:3000` for `VITE_SITE_URL`). D1 and R2 always use local state in `.wrangler/`.
+The script writes a placeholder session secret to `.env.local`. D1 and R2 always use local state in `.wrangler/`.
 
 By default the dev server takes screenshots with a local Chrome that Miniflare runs in place of Browser Run, so `/use` works without a Cloudflare account. To use the real Browser Run binding instead, set `CLOUDFLARE_API_TOKEN`, or run `wrangler login` and start dev with `MOSAIC_REMOTE_BINDINGS=1`. If your account's workers.dev subdomain is behind Cloudflare Access, the remote proxy also needs an Access service token in `CLOUDFLARE_ACCESS_CLIENT_ID` and `CLOUDFLARE_ACCESS_CLIENT_SECRET`. `bun run build` never uses remote bindings.
 
@@ -50,7 +51,7 @@ CI runs lint, format, type, and binding-type checks plus all four suites on ever
 
 ## Previews
 
-`bun run deploy:preview` deploys the current branch as a Worker Preview with its own URL, bound to preview-only D1, R2, rate limiters, and Analytics Engine data (see the `previews` block in `wrangler.jsonc`).
+`bun run deploy:preview` deploys the current branch as a Worker Preview with its own URL, bound to preview-only D1, R2, rate limiters, and Analytics Engine data (see the `previews` block in `wrangler.jsonc`). In your own copy, create those resources first and put their names and ids there and in `wrangler.preview-db.jsonc`.
 
 ## Claude Code
 
