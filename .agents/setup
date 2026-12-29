@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prepares a fresh Amp orb so `bun run dev`, builds, and tests work without
-# Cloudflare or Clerk credentials (see AGENTS.md and
+# Cloudflare credentials (see AGENTS.md and
 # scripts/claude-session-start.sh, which does the same for Claude Code).
 set -euo pipefail
 

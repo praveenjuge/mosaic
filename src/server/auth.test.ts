@@ -38,7 +38,7 @@ beforeEach(async () => {
     AUTH_EMAIL_FROM: "login@mosaic.example",
     EMAIL: { send: async (message: Sent) => void sent.push(message) },
   });
-  addUser("user_clerk123", email);
+  addUser("user_owner", email);
 });
 
 /** Each call comes from its own address unless `ip` is given. */
@@ -107,7 +107,7 @@ describe("signing in", () => {
       expect(setCookie).toMatch(/Secure/i);
       expect(setCookie).toMatch(/SameSite=Lax/i);
     }
-    expect(await sessionUser(cookie)).toEqual({ id: "user_clerk123", email });
+    expect(await sessionUser(cookie)).toEqual({ id: "user_owner", email });
     expect(await sessionUser("")).toBeNull();
   });
 
@@ -314,10 +314,10 @@ describe("account menu", () => {
   test("deleting an account removes its websites and nobody else's", async () => {
     addUser("user_other", "bob@example.com");
     sqlite.run(
-      "INSERT INTO sites (user_id, url_base) VALUES ('user_clerk123', 'a.example'), ('user_other', 'b.example')",
+      "INSERT INTO sites (user_id, url_base) VALUES ('user_owner', 'a.example'), ('user_other', 'b.example')",
     );
     sqlite.run(
-      "INSERT INTO generation_budgets (scope, budget_key, window_start, count) VALUES ('production-client', 'user:user_clerk123', 0, 1)",
+      "INSERT INTO generation_budgets (scope, budget_key, window_start, count) VALUES ('production-client', 'user:user_owner', 0, 1)",
     );
     const { cookie } = await signIn();
     expect((await post("/delete-user", {}, { cookie })).status).toBe(200);
@@ -332,7 +332,7 @@ describe("account menu", () => {
     // Another device's cookie copy lasts five more minutes, but can't leave
     // a website behind.
     const { DB: db } = testEnv as { DB: D1Database };
-    expect(await insertSite(db, "user_clerk123", "c.example")).toBe(false);
+    expect(await insertSite(db, "user_owner", "c.example")).toBe(false);
     expect(await insertSite(db, "user_other", "c.example")).toBe(true);
     expect(await insertSite(db, "user_other", "c.example")).toBe(false);
     expect(count("session")).toBe(0);

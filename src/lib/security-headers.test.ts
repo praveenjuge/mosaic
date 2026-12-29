@@ -59,3 +59,14 @@ describe("Vary: Accept", () => {
     expect(responseHeaders.get("Vary")).toBeNull();
   });
 });
+
+test("the CSP names no outside host", () => {
+  const csp =
+    withSecurityHeaders(new Response()).headers.get(
+      "Content-Security-Policy",
+    ) ?? "";
+
+  expect(csp).toContain("frame-ancestors 'none'");
+  // Hosts a removed service needed must not stay allowed.
+  expect(csp.match(/https?:\/\/\S+/g)).toBeNull();
+});

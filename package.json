@@ -23,7 +23,7 @@
     "user:add": "bun scripts/add-user.ts",
     "deploy": "bun run db:migrate:remote && wrangler deploy",
     "deploy:preview": "bun run db:migrate:preview && wrangler preview",
-    "dev": "NODE_OPTIONS='--max-http-header-size=32768' vite dev",
+    "dev": "vite dev",
     "lint": "oxlint --fix --fix-suggestions",
     "lint:check": "oxlint",
     "format": "oxfmt",

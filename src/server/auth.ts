@@ -136,7 +136,7 @@ let cached: { origin: string; db: D1Database; auth: Auth } | undefined;
  * only this Worker's own hostnames here, so the origin is trustworthy, and
  * production, previews, and dev need no list of allowed hosts.
  */
-export function authFor(request: Request): Auth {
+function authFor(request: Request): Auth {
   const { origin } = new URL(request.url);
   if (cached?.origin !== origin || cached.db !== env.DB) {
     cached = { origin, db: env.DB, auth: createAuth(origin, env.DB) };

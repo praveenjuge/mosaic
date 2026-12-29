@@ -5,7 +5,7 @@ import { env } from "cloudflare:workers";
  * The code leads the subject, where phones and mail apps look for one to
  * offer, and where it shows in a notification without opening the email.
  */
-export function signInEmail(code: string) {
+function signInEmail(code: string) {
   const expiry = `It works once and expires in ${SIGN_IN_CODE_TTL_MINUTES} minutes.`;
   const ignore =
     "If you didn't try to sign in, ignore this email. Don't share the code with anyone.";

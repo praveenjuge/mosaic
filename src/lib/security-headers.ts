@@ -1,10 +1,11 @@
 const cspHeader = [
   // data: lets the home page demo show its inline screenshot.
-  "img-src 'self' data: https://avatars.githubusercontent.com *;",
-  "font-src 'self' https://fonts.gstatic.com;",
-  "worker-src 'self' blob:;",
-  "style-src 'self' 'unsafe-inline' https://www.gstatic.com;",
-  "frame-src 'self' https://challenges.cloudflare.com;",
+  "img-src 'self' data: *;",
+  "font-src 'self';",
+  // Vite's dev client waits for a restarted server in a blob: worker.
+  import.meta.env.DEV ? "worker-src 'self' blob:;" : "worker-src 'self';",
+  "style-src 'self' 'unsafe-inline';",
+  "frame-src 'self';",
   "form-action 'self';",
   "frame-ancestors 'none';",
   "block-all-mixed-content;",

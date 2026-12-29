@@ -14,9 +14,7 @@ import {
   signUpsOpen,
 } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { Link } from "@tanstack/react-router";
 import { useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft } from "vadivam-react";
 
 function AuthPageShell({ children }: { children: ReactNode }) {
   return (
@@ -26,16 +24,9 @@ function AuthPageShell({ children }: { children: ReactNode }) {
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-96 max-w-3xl bg-[radial-gradient(closest-side,var(--brand-muted),transparent)]"
       />
       <header
-        className={cn(containerClass, "flex h-14 items-center justify-between")}
+        className={cn(containerClass, "flex h-14 items-center justify-center")}
       >
         <Logo />
-        <Link
-          to="/"
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
-        >
-          <ArrowLeft className="size-3.5" aria-hidden="true" />
-          Back to site
-        </Link>
       </header>
       <main className="mx-auto flex w-full max-w-sm flex-1 items-center justify-center px-4 pt-6 pb-20">
         <div className="bg-background grid w-full gap-6 rounded-2xl border p-6 shadow-xs">
