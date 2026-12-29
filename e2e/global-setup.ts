@@ -24,6 +24,7 @@ export default async function globalSetup(config: FullConfig) {
       "DELETE FROM sign_in_code_limits;",
       // Specs add their own accounts and sites (e2e/sign-in.ts).
       "DELETE FROM sites WHERE url_base LIKE 'e2e-%.example.com';",
+      "DELETE FROM global_images WHERE hostname LIKE 'e2e-%.example.com';",
       `DELETE FROM "user" WHERE email LIKE 'e2e-%@example.com';`,
     ].join(" "),
   );

@@ -92,3 +92,30 @@ export async function signIn(
   await input.pressSequentially(code);
   await expect(page).toHaveURL(/\/dashboard$/);
 }
+
+/**
+ * Saves a website for `email`, with one image per path. Dates are fixed and
+ * long past, so the dashboard shows the same text on every run. Hostnames
+ * must look like `e2e-….example.com`, which global-setup.ts clears.
+ */
+export async function addSite(
+  email: string,
+  hostname: string,
+  paths: string[] = [],
+): Promise<void> {
+  await localD1(
+    `INSERT INTO sites (user_id, url_base, created_at)
+     SELECT id, '${hostname}',
+       datetime('2026-01-01', (SELECT COUNT(*) FROM sites WHERE user_id = "user".id) || ' days')
+     FROM "user" WHERE email = '${email}'`,
+  );
+  for (const [index, path] of paths.entries()) {
+    const generatedAt = Date.UTC(2026, 0, 2 + index, 12);
+    await localD1(
+      `INSERT OR REPLACE INTO global_images
+         (page_url, hostname, key, size_in_bytes, generated_at, expires_at)
+       VALUES ('https://${hostname}${path}', '${hostname}',
+         'global/${hostname}-${index}.jpeg', 54321, ${generatedAt}, ${generatedAt})`,
+    );
+  }
+}

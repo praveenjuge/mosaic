@@ -158,6 +158,7 @@ input {
   display: flex;
   align-items: center;
 
+  /* A long hostname is cut short, leaving at least half for typing. */
   span {
     padding-inline: 0.625rem;
     border-right: 1px solid var(--border);
@@ -166,6 +167,7 @@ input {
   }
 
   input {
+    flex: 1 0 50%;
     height: 100%;
   }
 }

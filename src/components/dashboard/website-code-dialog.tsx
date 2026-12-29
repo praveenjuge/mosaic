@@ -97,7 +97,7 @@ export function WebsiteCodeDialog({
       <div className="field">
         <label htmlFor={pathId}>Page</label>
         <div className="input input-group">
-          <span>
+          <span className="truncate">
             {protocol === "http:" ? "http://" : ""}
             {hostname}/
           </span>

@@ -30,3 +30,10 @@ export async function stubOutsideRequests(page: Page): Promise<void> {
         : route.abort(),
   );
 }
+
+/** The dashboard's saved images, which specs add to D1 but not to R2. */
+export async function stubStoredImages(page: Page): Promise<void> {
+  await page.route("**/i/global/**", (route) =>
+    route.fulfill({ contentType: "image/svg+xml", body: placeholderImage }),
+  );
+}

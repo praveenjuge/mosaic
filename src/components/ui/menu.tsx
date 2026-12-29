@@ -22,7 +22,8 @@ function placeMenu(menu: HTMLElement, trigger: HTMLElement, align: Align) {
   const gap = 4;
   const margin = 8;
   const anchor = trigger.getBoundingClientRect();
-  const { width, height } = menu.getBoundingClientRect();
+  // Not its bounding box, which is smaller while the menu grows in.
+  const { offsetWidth: width, offsetHeight: height } = menu;
   const viewportWidth = document.documentElement.clientWidth;
   const viewportHeight = document.documentElement.clientHeight;
   const below = anchor.bottom + gap;
