@@ -1,16 +1,19 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { waitForHydration } from "./hydration";
 import { addSite, addUser, signIn } from "./sign-in";
 
-/** Left, right, top, and bottom once nothing on the page is moving. */
-async function settledBox(locator: Locator) {
-  // The element may sit in a dialog or menu that is still growing in.
-  await locator.evaluate(async () => {
+/** Waits out transitions, such as a resized button's padding. */
+async function settle(page: Page) {
+  await page.evaluate(async () => {
     const running = document
       .getAnimations()
       .filter(({ effect }) => effect?.getTiming().iterations !== Infinity);
     await Promise.allSettled(running.map(({ finished }) => finished));
   });
+}
+
+async function settledBox(locator: Locator) {
+  await settle(locator.page());
   return locator.evaluate((element) => {
     const { left, right, top, bottom } = element.getBoundingClientRect();
     return { left, right, top, bottom };
@@ -21,6 +24,7 @@ test("phones never scroll sideways", async ({ page }) => {
   await page.goto("/");
   for (const width of [320, 360, 375, 390, 412, 430, 480]) {
     await page.setViewportSize({ width, height: 800 });
+    await settle(page);
     const { scrollWidth, headerRight } = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       headerRight: document
@@ -63,10 +67,23 @@ test("menus line up with their button and long hostnames stay in their field", a
 
   await page.getByRole("button", { name: "Get code" }).click();
   const input = page.getByRole("dialog").getByLabel("Page");
-  const field = await settledBox(input.locator(".."));
-  const prefix = await settledBox(input.locator("..").locator("span"));
+  // Focused once the dialog is open. Measured in one go, so nothing moves
+  // between the three boxes.
+  await expect(input).toBeFocused();
+  await settle(page);
+  const { field, prefix, typing } = await input.evaluate((element) => {
+    const box = (target: Element) => {
+      const { top, bottom, width } = target.getBoundingClientRect();
+      return { top, bottom, width };
+    };
+    const group = element.parentElement!;
+    return {
+      field: box(group),
+      prefix: box(group.querySelector("span")!),
+      typing: box(element),
+    };
+  });
   expect.soft(prefix.top).toBeGreaterThanOrEqual(field.top);
   expect.soft(prefix.bottom).toBeLessThanOrEqual(field.bottom);
-  const typing = await settledBox(input);
-  expect.soft(typing.right - typing.left).toBeGreaterThan(120);
+  expect.soft(typing.width).toBeGreaterThan(120);
 });

@@ -50,7 +50,9 @@ export default defineConfig({
       : []),
   ],
   webServer: {
-    command: "bun run dev",
+    // By default Vite may listen on IPv6 only, where Node's `fetch` in the
+    // specs can't find it in a container whose `localhost` is IPv4.
+    command: "bun run dev --host 127.0.0.1",
     url: `http://localhost:${port}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
