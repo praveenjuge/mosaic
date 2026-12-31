@@ -11,6 +11,8 @@
 
 # Marketing articles removed from the help center.
 /help/hello-world /help 301
+/help/how-are-we-able-to-rate-limit-based-on-ip-with-caddy /help 301
+/help/the-secret-to-seamless-deployments-how-we-achieved-near-zero-downtime /help 301
 /help/designing-hero-sections-that-pop-in-og-thumbnails /help 301
 /help/how-mosaic-helps-founders-manage-multiple-sites /help 301
 /help/how-often-should-you-refresh-og-images-a-guide-to-mosaics-refresh-tool /help 301
