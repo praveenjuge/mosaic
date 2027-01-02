@@ -37,8 +37,18 @@ describe("Accept negotiation for a content page", () => {
     ["application/json", "406"],
     ["text/plain", "406"],
     ["text/html;q=0, */*", "406"],
+    ["text/markdown;q=.5, text/html;q=.4", "markdown"],
+    // Not a quality value, so it is ignored.
+    ["text/markdown;q=1., text/html;q=0.5", "markdown"],
+    ["text/html;q=0x, */*;q=0", "html"],
   ] as const)("Accept %p gets %s", (accept, expected) => {
     expect(answer(accept)).toBe(expected);
+  });
+
+  test("refuses a huge quality value quickly", () => {
+    const start = performance.now();
+    expect(answer(`text/html;q=${"1".repeat(120_000)}x`)).toBe("html");
+    expect(performance.now() - start).toBeLessThan(1_000);
   });
 });
 

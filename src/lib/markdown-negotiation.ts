@@ -21,7 +21,11 @@ function acceptQualities(header: string): Map<string, number> {
 
     let q = 1;
     for (const param of params) {
-      const match = param.trim().match(/^q=\s*([0-9]*\.?[0-9]+)$/i);
+      // Each digit can match in only one place. An overlapping pattern such as
+      // `[0-9]*\.?[0-9]+` takes seconds to refuse a long run of digits.
+      const match = param
+        .trim()
+        .match(/^q=\s*([0-9]+(?:\.[0-9]+)?|\.[0-9]+)$/i);
       if (match) q = Number.parseFloat(match[1]);
     }
     if (!qualities.has(mediaType)) qualities.set(mediaType, q);
