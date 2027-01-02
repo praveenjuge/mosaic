@@ -12,7 +12,7 @@ when reviewing a pull request:
 - Server functions that read or change user data use `authMiddleware`
   (`src/server/middleware.ts`) and scope every D1 query to `userId`.
 - Better Auth serves only the endpoints listed in `src/server/auth.ts`. Codes
-  stay hashed, limited per IP and per inbox, and out of logs, and requesting
+  stay hashed, limited per IP, requester and inbox, and out of logs, and requesting
   one answers the same whether or not the email has an account.
 - D1 queries use `.bind()` parameters, never string interpolation.
 - `/use` and `/i/*` are public, CORS-open endpoints. They answer in

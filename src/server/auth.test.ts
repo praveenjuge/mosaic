@@ -8,7 +8,10 @@ import type { Database } from "bun:sqlite";
 import { beforeEach, describe, expect, test } from "bun:test";
 import { getSessionUser, handleAuthRequest } from "./auth";
 import { insertSite } from "./db";
-import { SIGN_IN_CODE_LIMITS } from "./sign-in-limits";
+import {
+  RESERVED_FOR_FIRST_CODES,
+  SIGN_IN_CODE_LIMITS,
+} from "./sign-in-limits";
 
 const origin = "https://mosaic.example";
 const email = "ada@example.com";
@@ -241,7 +244,7 @@ describe("signing in", () => {
 });
 
 describe("limits", () => {
-  test("one inbox gets five codes an hour, whatever address asks", async () => {
+  test("one inbox gets a few codes an hour, whatever address asks", async () => {
     const { max } = SIGN_IN_CODE_LIMITS["inbox-hour"];
     const responses = await Promise.all(
       Array.from({ length: max + 3 }, () => requestCode()),
@@ -254,6 +257,34 @@ describe("limits", () => {
     expect(refused.status).toBe(429);
     expect(await refused.json()).toMatchObject({ code: "TOO_MANY_CODES" });
     expect((await requestCode("bob@example.com")).status).toBe(200);
+  });
+
+  test("a stranger on one network can't use up an inbox's codes", async () => {
+    const { max } = SIGN_IN_CODE_LIMITS["requester-hour"];
+    const statuses: number[] = [];
+    for (let i = 0; i < max + 2; i++) {
+      const { status } = await requestCode(email, { ip: `2001:db8::${i + 1}` });
+      statuses.push(status);
+      // Better Auth's own limit per minute isn't what this tests.
+      sqlite.run('DELETE FROM "rateLimit"');
+    }
+    expect(statuses).toEqual([200, 200, 200, 429, 429]);
+    expect((await requestCode()).status).toBe(200);
+
+    // Nor by coming back every hour.
+    const nextHour = () =>
+      sqlite.run(
+        "UPDATE sign_in_code_limits SET window_start = window_start - 3600000 WHERE scope LIKE '%-hour'",
+      );
+    for (let hour = 0; hour < 10; hour++) {
+      nextHour();
+      for (let i = 0; i < max; i++) {
+        await requestCode(email, { ip: "2001:db8::1" });
+        sqlite.run('DELETE FROM "rateLimit"');
+      }
+    }
+    expect(sent).toHaveLength(SIGN_IN_CODE_LIMITS["requester-day"].max + 1);
+    expect((await requestCode()).status).toBe(200);
   });
 
   test("refused requests don't use up the inbox's day", async () => {
@@ -280,15 +311,54 @@ describe("limits", () => {
     expect((await requestCode("stranger@example.com")).status).toBe(429);
   });
 
+  test("repeat codes leave emails for other accounts' first code", async () => {
+    addUser("user_other", "bob@example.com");
+    const { max, windowMs } = SIGN_IN_CODE_LIMITS["service-day"];
+    sqlite.run(
+      "INSERT INTO sign_in_code_limits (scope, limit_key, window_start, count) VALUES ('service-day', 'service', ?, ?)",
+      [
+        Math.floor(Date.now() / windowMs) * windowMs,
+        max - RESERVED_FOR_FIRST_CODES - 2,
+      ],
+    );
+    for (let i = 0; i < 4; i++) await requestCode();
+    expect(sent).toHaveLength(2);
+    await requestCode("bob@example.com");
+    expect(sent.map(({ to }) => to)).toEqual([email, email, "bob@example.com"]);
+
+    // A refused repeat leaves the code from the first email working.
+    expect((await requestCode("bob@example.com")).status).toBe(200);
+    expect(sent).toHaveLength(3);
+    const signedIn = await post("/sign-in/email-otp", {
+      email: "bob@example.com",
+      otp: lastCode(),
+    });
+    expect(signedIn.status).toBe(200);
+  });
+
+  test("requests at the same moment still get a reserved first code", async () => {
+    const { max, windowMs } = SIGN_IN_CODE_LIMITS["service-day"];
+    sqlite.run(
+      "INSERT INTO sign_in_code_limits (scope, limit_key, window_start, count) VALUES ('service-day', 'service', ?, ?)",
+      [
+        Math.floor(Date.now() / windowMs) * windowMs,
+        max - RESERVED_FOR_FIRST_CODES,
+      ],
+    );
+    await Promise.all([requestCode(), requestCode()]);
+    expect(sent.length).toBeGreaterThan(0);
+  });
+
   test("stops sending at the service's daily limit", async () => {
     const { max, windowMs } = SIGN_IN_CODE_LIMITS["service-day"];
     sqlite.run(
       "INSERT INTO sign_in_code_limits (scope, limit_key, window_start, count) VALUES ('service-day', 'service', ?, ?)",
       [Math.floor(Date.now() / windowMs) * windowMs, max - 1],
     );
+    addUser("user_other", "bob@example.com");
     await requestCode();
-    await requestCode();
-    expect(sent).toHaveLength(1);
+    await requestCode("bob@example.com");
+    expect(sent.map(({ to }) => to)).toEqual([email]);
   });
 
   test("one address gets three requests a minute", async () => {

@@ -10,9 +10,13 @@ import {
   SIGN_IN_CODE_TTL_MINUTES,
   signUpsOpen,
 } from "@/lib/constants";
-import { userClientKey } from "@/server/generation-usage";
+import { requestClientKey, userClientKey } from "@/server/generation-usage";
 import { sendSignInEmail } from "@/server/sign-in-email";
-import { reserveInboxCode, reserveServiceSend } from "@/server/sign-in-limits";
+import {
+  canSendCode,
+  reserveInboxCode,
+  reserveServiceSend,
+} from "@/server/sign-in-limits";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins/email-otp";
@@ -104,7 +108,9 @@ function createAuth(baseURL: string, db: D1Database) {
           });
         }
         const { email } = input.data;
-        if (!(await reserveInboxCode(db, email))) {
+        if (
+          !(await reserveInboxCode(db, email, requestClientKey(ctx.request)))
+        ) {
           throw new APIError("TOO_MANY_REQUESTS", {
             code: "TOO_MANY_CODES",
             message: "Too many codes requested for this email.",
@@ -113,6 +119,12 @@ function createAuth(baseURL: string, db: D1Database) {
         waitUntil(
           (async () => {
             await ensureOwner(db, email);
+            if (!(await canSendCode(db, email))) {
+              console.error(
+                "Sign-in code skipped: daily service limit reached",
+              );
+              return;
+            }
             await sendCode(email);
           })().catch((error: unknown) => {
             console.error("Failed to send a sign-in code:", error);
@@ -130,7 +142,7 @@ function createAuth(baseURL: string, db: D1Database) {
         disableSignUp: !signUpsOpen,
         sendVerificationOTP: async ({ email, otp, type }) => {
           if (type !== "sign-in") return;
-          if (!(await reserveServiceSend(db))) {
+          if (!(await reserveServiceSend(db, email))) {
             console.error("Sign-in email skipped: daily service limit reached");
             return;
           }
