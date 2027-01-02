@@ -30,6 +30,15 @@ async function settle(page: Page) {
     const host = root instanceof ShadowRoot ? root.host : element;
     (host as HTMLElement).style.display = "none";
   });
+  // The footer year comes from the server clock, and its width varies, which
+  // would resize the mask over it. Show the baselines' year every year.
+  await page.getByText(/© \d{4}/).evaluateAll((elements) => {
+    for (const { childNodes } of elements) {
+      for (const node of childNodes) {
+        if (/^\d{4}$/.test(node.nodeValue ?? "")) node.nodeValue = "2026";
+      }
+    }
+  });
 }
 
 async function open(page: Page, path: string, theme: "light" | "dark") {
@@ -65,7 +74,6 @@ async function openDashboard(
 function screenshotOptions(page: Page) {
   return {
     fullPage: true,
-    // The footer year comes from the server clock.
     mask: [page.getByText(/© \d{4}/)],
   };
 }
