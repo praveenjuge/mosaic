@@ -593,7 +593,7 @@ describe("/use answers and guards", () => {
     );
     const body = (await response.json()) as { notice?: string };
     assert.match(body.notice ?? "", /capacity is currently busy/);
-    assert.equal(await budgetCount("demo-client"), 0);
+    assert.equal(await budgetCount("demo-client"), null);
     assert.equal(await budgetCount("demo-global"), 100);
 
     // With both budgets open, both are reserved.

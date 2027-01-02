@@ -30,7 +30,8 @@ Errors are JSON with an `error` message.
 
 - 30 requests a minute per client IP that start a new screenshot. A page
   that already has an image answers without that limit.
-- 50 fresh screenshots a day per client IP, and 500 a day across the service.
+- 50 fresh screenshots a day per client IP, 100 a day per website, and 500 a day
+  across the service.
 - The home page demo: 5 requests a minute and 10 screenshots a day.
 
 Every answer carries `RateLimit-Policy` for the daily budget. When a limit

@@ -1,7 +1,7 @@
 /**
  * Daily screenshot budgets, counted per UTC day in `generation_budgets`: one
- * row per client and one for the whole service, for production `/use`
- * screenshots and for the home page demo.
+ * row per client, one per website and one for the whole service, for production
+ * `/use` screenshots and for the home page demo.
  */
 
 import { DAY_MS, utcDayStart } from "@/lib/time";
@@ -11,21 +11,37 @@ import type { D1Queryable } from "@/server/db";
 export type GenerationKind = "production" | "demo";
 
 /**
- * Maximum fresh screenshots per UTC day, across the service (`global`) and
- * for one client IP (`client`). Demo covers the anonymous home page demo.
+ * Maximum fresh screenshots per UTC day, across the service (`global`), for
+ * the `/use` requests of one website (`site`), and for one client network or
+ * user (`client`). Demo covers the anonymous home page demo.
  */
 export const DAILY_GENERATION_LIMITS = {
-  production: { global: 500, client: 50 },
+  production: { global: 500, site: 100, client: 50 },
   demo: { global: 100, client: 10 },
 } as const;
 
-type BudgetScope = `${GenerationKind}-${"client" | "global"}`;
+type BudgetScope =
+  | `${GenerationKind}-${"client" | "global"}`
+  | "production-site";
 
 const SERVICE_KEY = "service";
 
-/** A request's client: its IP address. */
+/**
+ * A request's client: its IPv4 address or IPv6 /64 network. One connection
+ * gets a whole /64, so counting single IPv6 addresses would limit nobody.
+ */
 export function requestClientKey(request: Request): string {
-  return request.headers.get("CF-Connecting-IP") ?? "unknown";
+  const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  if (!ip.includes(":")) return ip;
+  const [start, end] = ip
+    .split("::")
+    .map((part) => part.split(":").filter(Boolean));
+  const zeros = Math.max(0, 8 - start.length - (end?.length ?? 0));
+  const groups = [...start, ...Array(zeros).fill("0"), ...(end ?? [])];
+  const network = groups
+    .slice(0, 4)
+    .map((group) => Number.parseInt(group, 16).toString(16));
+  return `${network.join(":")}::/64`;
 }
 
 /**
@@ -61,115 +77,64 @@ export function limitReachedHeaders(
   };
 }
 
+const USER_KEY_PREFIX = "user:";
+
 /** The client for screenshots a signed-in user starts from the dashboard. */
 export function userClientKey(userId: string): string {
-  return `user:${userId}`;
+  return `${USER_KEY_PREFIX}${userId}`;
 }
 
 /**
- * Upsert tail that adds one to today's count, or starts a new day at one.
- * The statement's last `WHERE` clause continues with the limit check.
+ * Reserve one screenshot of a page on `hostname` against every daily budget
+ * it counts toward. One statement checks and counts them all, so a request
+ * that any budget refuses spends none of the others.
+ *
+ * Screenshots users start from the dashboard skip the website's budget, so
+ * strangers' `/use` requests can't stop an owner from regenerating a page.
  */
-const COUNT_IN_TODAYS_WINDOW = `ON CONFLICT(scope, budget_key) DO UPDATE SET
+export async function reserveGeneration(
+  db: D1Queryable,
+  kind: GenerationKind,
+  clientKey: string,
+  hostname: string,
+): Promise<boolean> {
+  const limits = DAILY_GENERATION_LIMITS[kind];
+  const budgets: [scope: BudgetScope, key: string, limit: number][] = [
+    [`${kind}-client`, clientKey, limits.client],
+    [`${kind}-global`, SERVICE_KEY, limits.global],
+  ];
+  if ("site" in limits && !clientKey.startsWith(USER_KEY_PREFIX)) {
+    budgets.push(["production-site", hostname, limits.site]);
+  }
+
+  const today = utcDayStart();
+  const { results } = await db
+    .prepare(
+      `WITH budgets(scope, budget_key, window_start, max_count) AS (
+         VALUES ${budgets.map(() => "(?, ?, ?, ?)").join(", ")}
+       )
+       INSERT INTO generation_budgets (scope, budget_key, window_start, count)
+       SELECT scope, budget_key, window_start, 1 FROM budgets
+       WHERE NOT EXISTS (
+         SELECT 1 FROM budgets
+         JOIN generation_budgets AS used
+           USING (scope, budget_key, window_start)
+         WHERE used.count >= budgets.max_count
+       )
+       ON CONFLICT(scope, budget_key) DO UPDATE SET
          window_start = excluded.window_start,
          count = CASE
            WHEN generation_budgets.window_start = excluded.window_start
              THEN generation_budgets.count + 1
            ELSE 1
          END
-       WHERE generation_budgets.window_start != excluded.window_start`;
-
-function reserveWindowBudget(
-  db: D1Queryable,
-  scope: BudgetScope,
-  key: string,
-  limit: number,
-) {
-  return db
-    .prepare(
-      `INSERT INTO generation_budgets
-         (scope, budget_key, window_start, count)
-       VALUES (?, ?, ?, 1)
-       ${COUNT_IN_TODAYS_WINDOW}
-          OR generation_budgets.count < ?
-       RETURNING count`,
-    )
-    .bind(scope, key, utcDayStart(), limit);
-}
-
-async function refundWindowBudget(
-  db: D1Queryable,
-  scope: BudgetScope,
-  key: string,
-): Promise<void> {
-  await db
-    .prepare(
-      `UPDATE generation_budgets
-       SET count = count - 1
-       WHERE scope = ? AND budget_key = ? AND window_start = ? AND count > 0`,
-    )
-    .bind(scope, key, utcDayStart())
-    .run();
-}
-
-/**
- * The global reservation, made only while the client's budget still has
- * room, so a client over its own limit never touches the service's count.
- */
-function reserveGlobalBudget(
-  db: D1Queryable,
-  kind: GenerationKind,
-  clientKey: string,
-) {
-  const limits = DAILY_GENERATION_LIMITS[kind];
-  return db
-    .prepare(
-      `INSERT INTO generation_budgets
-         (scope, budget_key, window_start, count)
-       SELECT ?1, ?7, ?2, 1
-       WHERE NOT EXISTS (
-         SELECT 1 FROM generation_budgets
-         WHERE scope = ?3 AND budget_key = ?4
-           AND window_start = ?2 AND count >= ?5
-       )
-       ${COUNT_IN_TODAYS_WINDOW}
-          OR generation_budgets.count < ?6
        RETURNING count`,
     )
     .bind(
-      `${kind}-global`,
-      utcDayStart(),
-      `${kind}-client`,
-      clientKey,
-      limits.client,
-      limits.global,
-      SERVICE_KEY,
-    );
-}
-
-/**
- * Reserve one screenshot against the client's and the service's daily
- * budgets, in one round trip. The batch is a transaction: the global count
- * only moves while the client has room, and the client reservation then
- * always succeeds. A client reservation is refunded when the global budget
- * is spent.
- */
-export async function reserveGeneration(
-  db: D1Queryable,
-  kind: GenerationKind,
-  clientKey: string,
-): Promise<boolean> {
-  const limits = DAILY_GENERATION_LIMITS[kind];
-  const clientScope = `${kind}-client` as const;
-
-  const [global, client] = await db.batch([
-    reserveGlobalBudget(db, kind, clientKey),
-    reserveWindowBudget(db, clientScope, clientKey, limits.client),
-  ]);
-  if (client.results.length === 0) return false;
-  if (global.results.length > 0) return true;
-  await refundWindowBudget(db, clientScope, clientKey);
-  return false;
+      ...budgets.flatMap(([scope, key, limit]) => [scope, key, today, limit]),
+    )
+    .all();
+  return results.length > 0;
 }
 
 /**

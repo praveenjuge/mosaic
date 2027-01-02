@@ -8,6 +8,7 @@ import {
   dashboardBudget,
   dashboardBudgetStatement,
   limitReachedHeaders,
+  requestClientKey,
   reserveGeneration,
   secondsUntilDailyReset,
   userClientKey,
@@ -23,7 +24,7 @@ beforeEach(async () => {
 async function reserveTimes(count: number, client: string) {
   const results: boolean[] = [];
   for (let i = 0; i < count; i++) {
-    results.push(await reserveGeneration(db, "demo", client));
+    results.push(await reserveGeneration(db, "demo", client, "a.example"));
   }
   return results;
 }
@@ -43,22 +44,116 @@ describe("reserveGeneration", () => {
     const results = await reserveTimes(clientLimit + 2, "1.2.3.4");
     expect(results.filter(Boolean)).toHaveLength(clientLimit);
     expect(results.slice(-2)).toEqual([false, false]);
-    expect(await reserveGeneration(db, "demo", "5.6.7.8")).toBe(true);
+    expect(await reserveGeneration(db, "demo", "5.6.7.8", "a.example")).toBe(
+      true,
+    );
 
     const service = sqlite
       .query("SELECT count FROM generation_budgets WHERE scope = 'demo-global'")
       .get() as { count: number };
     expect(service.count).toBe(clientLimit + 1);
   });
+
+  test("keeps one website from spending the service's day", async () => {
+    const { site, client } = DAILY_GENERATION_LIMITS.production;
+    const reserve = (clientKey: string, hostname: string) =>
+      reserveGeneration(db, "production", clientKey, hostname);
+    for (let i = 0; i < site; i++) {
+      const ip = `203.0.113.${Math.floor(i / client)}`;
+      expect(await reserve(ip, "a.example")).toBe(true);
+    }
+    expect(await reserve("198.51.100.1", "a.example")).toBe(false);
+
+    // Other websites and the website's own users still have room, and the
+    // refused request counted nowhere.
+    expect(await reserve("198.51.100.1", "b.example")).toBe(true);
+    expect(await reserve(userClientKey("user_a"), "a.example")).toBe(true);
+    expect((await readBudget("user_a")).service.used).toBe(site + 2);
+    expect(
+      sqlite
+        .query(
+          "SELECT count FROM generation_budgets WHERE budget_key = '198.51.100.1'",
+        )
+        .get(),
+    ).toEqual({ count: 1 });
+  });
+
+  test("a spent service budget costs the client and website nothing", async () => {
+    sqlite.run(
+      `INSERT INTO generation_budgets (scope, budget_key, window_start, count)
+       VALUES ('production-global', 'service', ?, ?)`,
+      [utcDayStart(), DAILY_GENERATION_LIMITS.production.global],
+    );
+    expect(
+      await reserveGeneration(db, "production", "1.2.3.4", "a.example"),
+    ).toBe(false);
+    expect(
+      sqlite.query("SELECT scope FROM generation_budgets").values().flat(),
+    ).toEqual(["production-global"]);
+  });
+
+  test("yesterday's full budgets don't count today", async () => {
+    sqlite.run(
+      `INSERT INTO generation_budgets (scope, budget_key, window_start, count)
+       VALUES ('production-client', '1.2.3.4', ?1, 50),
+              ('production-site', 'a.example', ?1, 100),
+              ('production-global', 'service', ?1, 500)`,
+      [utcDayStart() - DAY_MS],
+    );
+    expect(
+      await reserveGeneration(db, "production", "1.2.3.4", "a.example"),
+    ).toBe(true);
+    expect(
+      sqlite.query("SELECT count FROM generation_budgets").values().flat(),
+    ).toEqual([1, 1, 1]);
+  });
+});
+
+describe("requestClientKey", () => {
+  const key = (ip: string) =>
+    requestClientKey(
+      new Request("https://mosaic.example/use", {
+        headers: { "CF-Connecting-IP": ip },
+      }),
+    );
+
+  test("counts an IPv6 network as one client", () => {
+    const network = key("2001:db8:0:12::1");
+    expect(key("2001:0DB8:0000:0012:ffff:1:2:3")).toBe(network);
+    expect(key("2001:db8:0:12:a:b:c:d")).toBe(network);
+    expect(key("2001:db8:0:13::1")).not.toBe(network);
+    expect(key("2001:db8::12:0:0:0:1")).toBe(network);
+    expect(key("2001:db8::1")).not.toBe(network);
+  });
+
+  test("keeps IPv4 addresses apart", () => {
+    expect(key("203.0.113.1")).toBe("203.0.113.1");
+    expect(key("203.0.113.2")).toBe("203.0.113.2");
+  });
 });
 
 describe("dashboard budget", () => {
   test("reads today's service count and the user's own screenshots", async () => {
     const limits = DAILY_GENERATION_LIMITS.production;
-    await reserveGeneration(db, "production", userClientKey("user_a"));
-    await reserveGeneration(db, "production", userClientKey("user_a"));
-    await reserveGeneration(db, "production", userClientKey("user_b"));
-    await reserveGeneration(db, "production", "1.2.3.4");
+    await reserveGeneration(
+      db,
+      "production",
+      userClientKey("user_a"),
+      "a.example",
+    );
+    await reserveGeneration(
+      db,
+      "production",
+      userClientKey("user_a"),
+      "a.example",
+    );
+    await reserveGeneration(
+      db,
+      "production",
+      userClientKey("user_b"),
+      "a.example",
+    );
+    await reserveGeneration(db, "production", "1.2.3.4", "a.example");
 
     const budget = await readBudget("user_a");
     expect(budget.service).toEqual({ used: 4, limit: limits.global });

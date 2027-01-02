@@ -83,7 +83,7 @@ export async function fetchPageWithinBudget(
 
   let reserved = false;
   try {
-    reserved = await reserveGeneration(db, kind, client);
+    reserved = await reserveGeneration(db, kind, client, target.hostname);
   } finally {
     if (!reserved) controller.abort();
   }
@@ -103,7 +103,7 @@ export type GenerationResult =
  * the image is already fresh once the lock is held, returns it instead.
  *
  * D1 writes go to the primary, which can be far from this colo, so they are
- * batched: lock and re-read, then both budgets, then record and release.
+ * batched: lock and re-read, then the budgets, then record and release.
  * The page fetch only validates redirects, so it runs while the budget is
  * reserved; the screenshot waits for both.
  *
